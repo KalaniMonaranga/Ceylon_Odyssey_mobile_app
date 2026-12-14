@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/destinations/views/destination_details_screen.dart';
@@ -5,6 +6,8 @@ import '../../features/destinations/views/explore_screen.dart';
 import '../../features/destinations/viewmodels/explore_view_model.dart';
 import '../../features/favourites/views/favourites_screen.dart';
 import '../../features/home/views/home_screen.dart';
+import '../../features/profile/views/profile_screen.dart';
+import '../../shared/widgets/app_state_views.dart';
 import '../../shared/navigation/app_shell.dart';
 
 final appRouter = GoRouter(
@@ -40,7 +43,14 @@ final appRouter = GoRouter(
             ),
           ],
         ),
-        _branch('/trips', 'My Trips'),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/trips',
+              builder: (context, state) => const MyTripsPlaceholderScreen(),
+            ),
+          ],
+        ),
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -49,17 +59,29 @@ final appRouter = GoRouter(
             ),
           ],
         ),
-        _branch('/profile', 'Profile'),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ],
+        ),
       ],
     ),
   ],
 );
 
-StatefulShellBranch _branch(String path, String title) => StatefulShellBranch(
-  routes: [
-    GoRoute(
-      path: path,
-      builder: (context, state) => SectionPlaceholder(title: title),
+class MyTripsPlaceholderScreen extends StatelessWidget {
+  const MyTripsPlaceholderScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('My Trips')),
+    body: const AppEmptyState(
+      title: 'Journey planning is coming next',
+      message: 'Your saved journeys will appear here when the Journey Planner is available.',
+      icon: Icons.luggage_outlined,
     ),
-  ],
-);
+  );
+}

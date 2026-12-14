@@ -1,6 +1,10 @@
 import 'package:ceylon_odyssey/app.dart';
+import 'package:ceylon_odyssey/core/theme/theme_preference_repository.dart';
+import 'package:ceylon_odyssey/core/theme/theme_preference_view_model.dart';
 import 'package:ceylon_odyssey/features/favourites/data/favourites_repository.dart';
 import 'package:ceylon_odyssey/features/favourites/viewmodels/favourites_view_model.dart';
+import 'package:ceylon_odyssey/features/profile/data/traveller_profile_repository.dart';
+import 'package:ceylon_odyssey/features/profile/viewmodels/traveller_profile_view_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +16,21 @@ void main() {
     final repository = SharedPreferencesFavouritesRepository(
       store: _MemoryFavouriteIdStore(),
     );
+    final themeRepository = SharedPreferencesThemePreferenceRepository(
+      store: _MemoryThemeModeStore(),
+    );
+    final profileRepository = SharedPreferencesTravellerProfileRepository(
+      store: _MemoryTravellerProfileStore(),
+    );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [favouritesRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          favouritesRepositoryProvider.overrideWithValue(repository),
+          themePreferenceRepositoryProvider.overrideWithValue(themeRepository),
+          travellerProfileRepositoryProvider.overrideWithValue(
+            profileRepository,
+          ),
+        ],
         child: const CeylonOdysseyApp(),
       ),
     );
@@ -115,6 +131,17 @@ void main() {
     await tester.tap(find.byTooltip('Back to Explore'));
     await tester.pumpAndSettle();
     expect(find.text('Mirissa'), findsOneWidget);
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Profile & settings'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.tap(find.text('My Trips').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Journey planning is coming next'), findsOneWidget);
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Find your island story.'), findsOneWidget);
   });
 }
 
@@ -127,5 +154,34 @@ class _MemoryFavouriteIdStore implements FavouriteIdStore {
   @override
   Future<void> writeStringList(String key, List<String> values) async {
     this.values = List<String>.of(values);
+  }
+}
+
+class _MemoryThemeModeStore implements ThemeModeStore {
+  String? value;
+
+  @override
+  Future<String?> read(String key) async => value;
+
+  @override
+  Future<void> write(String key, String value) async {
+    this.value = value;
+  }
+}
+
+class _MemoryTravellerProfileStore implements TravellerProfileStore {
+  String? value;
+
+  @override
+  Future<String?> read(String key) async => value;
+
+  @override
+  Future<void> write(String key, String value) async {
+    this.value = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    value = null;
   }
 }

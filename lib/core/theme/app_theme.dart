@@ -8,8 +8,10 @@ abstract final class AppColors {
   static const lightOceanBlue = Color(0xFF8CD3F0);
   static const warmIvory = Color(0xFFF7F3EA);
   static const white = Color(0xFFFFFFFF);
-  static const darkSurface = Color(0xFF152638);
-  static const darkBackground = Color(0xFF0B1724);
+  static const lightCanvas = Color(0xFFF6F9FB);
+  static const darkSurface = Color(0xFF142A3D);
+  static const darkBackground = Color(0xFF081522);
+  static const darkElevatedSurface = Color(0xFF1B344A);
   static const mutedText = Color(0xFF526477);
 }
 
@@ -28,11 +30,33 @@ abstract final class AppTheme {
           secondary: isLight ? AppColors.oceanBlue : AppColors.lightOceanBlue,
           onSecondary: isLight ? AppColors.white : AppColors.deepNavy,
           tertiary: isLight ? AppColors.oceanBlue : AppColors.lightOceanBlue,
-          surface: isLight ? AppColors.warmIvory : AppColors.darkBackground,
+          surface: isLight ? AppColors.lightCanvas : AppColors.darkBackground,
         ).copyWith(
-          onSurface: isLight ? AppColors.deepNavy : AppColors.warmIvory,
+          onSurface: isLight ? AppColors.deepNavy : AppColors.white,
+          onSurfaceVariant: isLight
+              ? AppColors.mutedText
+              : const Color(0xFFCBD8E2),
+          surfaceContainerLowest: isLight
+              ? AppColors.white
+              : AppColors.darkBackground,
+          surfaceContainerLow: isLight
+              ? const Color(0xFFFBFCFD)
+              : AppColors.darkSurface,
           surfaceContainer: isLight ? AppColors.white : AppColors.darkSurface,
-          outline: isLight ? const Color(0xFFB8C5CE) : const Color(0xFF526477),
+          surfaceContainerHigh: isLight
+              ? const Color(0xFFF0F4F7)
+              : AppColors.darkElevatedSurface,
+          surfaceContainerHighest: isLight
+              ? AppColors.warmIvory
+              : AppColors.darkElevatedSurface,
+          outline: isLight ? const Color(0xFFB8C5CE) : const Color(0xFF60788B),
+          outlineVariant: isLight
+              ? const Color(0xFFD9E1E7)
+              : const Color(0xFF344C60),
+          inverseSurface: isLight ? AppColors.darkSurface : AppColors.white,
+          inversePrimary: isLight
+              ? AppColors.lightOceanBlue
+              : AppColors.deepNavy,
           error: isLight ? const Color(0xFFB3261E) : const Color(0xFFFFB4AB),
         );
     final baseTextTheme = ThemeData(
@@ -71,6 +95,12 @@ abstract final class AppTheme {
       colorScheme: scheme,
       textTheme: textTheme,
       scaffoldBackgroundColor: scheme.surface,
+      iconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        thickness: 1,
+        space: 1,
+      ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainer,
         elevation: isLight ? 1 : 0,
@@ -89,6 +119,22 @@ abstract final class AppTheme {
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w600,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.large),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.large),
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -129,10 +175,25 @@ abstract final class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.secondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.small),
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainer,
         contentPadding: const EdgeInsets.all(AppSpacing.medium),
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        prefixIconColor: scheme.onSurfaceVariant,
+        suffixIconColor: scheme.onSurfaceVariant,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.medium),
           borderSide: BorderSide(color: scheme.outline),
