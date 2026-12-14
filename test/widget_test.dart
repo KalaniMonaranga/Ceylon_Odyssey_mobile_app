@@ -1,0 +1,131 @@
+import 'package:ceylon_odyssey/app.dart';
+import 'package:ceylon_odyssey/features/favourites/data/favourites_repository.dart';
+import 'package:ceylon_odyssey/features/favourites/viewmodels/favourites_view_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('Home and Explore discover destinations and open details', (
+    tester,
+  ) async {
+    final repository = SharedPreferencesFavouritesRepository(
+      store: _MemoryFavouriteIdStore(),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [favouritesRepositoryProvider.overrideWithValue(repository)],
+        child: const CeylonOdysseyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsWidgets);
+    expect(find.text('Explore'), findsWidgets);
+    expect(find.text('My Trips'), findsWidgets);
+    expect(find.text('Favourites'), findsWidgets);
+    expect(find.text('Profile'), findsWidgets);
+    expect(find.text('Find your island story.'), findsOneWidget);
+    expect(find.text('Journeys to inspire'), findsOneWidget);
+
+    await tester.tap(find.text('Favourites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Your island list starts here'), findsOneWidget);
+    await tester.tap(find.text('Explore destinations'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next place'), findsOneWidget);
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Miri');
+    await tester.pumpAndSettle();
+    expect(find.text('Mirissa'), findsWidgets);
+    expect(find.text('Ella'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+
+    final featuredExploreButton = find.text('Explore').first;
+    await tester.ensureVisible(featuredExploreButton);
+    await tester.tap(featuredExploreButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Lion\'s Rock'), findsOneWidget);
+    expect(
+      find.text('Dambulla, Matale District, Central Province'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Back to Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next place'), findsOneWidget);
+
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Beaches'),
+        matching: find.byType(FilterChip),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Mirissa'), findsOneWidget);
+    expect(find.text('Galle'), findsOneWidget);
+    expect(find.text('Kandy'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Kandy');
+    await tester.pumpAndSettle();
+    expect(find.text('No places found'), findsOneWidget);
+
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 places'), findsOneWidget);
+
+    final mirissaCard = find.text('Mirissa');
+    await tester.scrollUntilVisible(
+      mirissaCard,
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(mirissaCard);
+    await tester.pumpAndSettle();
+    expect(find.text('Matara District, Southern Province'), findsOneWidget);
+    expect(find.textContaining('November to April'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back to Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next place'), findsOneWidget);
+
+    final savedMirissaCard = find.ancestor(
+      of: find.text('Mirissa').last,
+      matching: find.byType(Card),
+    );
+    final mirissaFavourite = find.descendant(
+      of: savedMirissaCard,
+      matching: find.byTooltip('Add to favourites'),
+    );
+    await tester.ensureVisible(mirissaFavourite);
+    await tester.tap(mirissaFavourite);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+
+    await tester.tap(find.text('Favourites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Mirissa'), findsOneWidget);
+    expect(find.text('Matara District, Southern Province'), findsOneWidget);
+    await tester.tap(find.text('Mirissa').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Matara District, Southern Province'), findsOneWidget);
+    expect(find.text('Favourited'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back to Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mirissa'), findsOneWidget);
+  });
+}
+
+class _MemoryFavouriteIdStore implements FavouriteIdStore {
+  List<String>? values;
+
+  @override
+  Future<List<String>?> readStringList(String key) async => values;
+
+  @override
+  Future<void> writeStringList(String key, List<String> values) async {
+    this.values = List<String>.of(values);
+  }
+}
