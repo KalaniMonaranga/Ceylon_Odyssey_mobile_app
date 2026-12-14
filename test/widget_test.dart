@@ -5,6 +5,8 @@ import 'package:ceylon_odyssey/features/favourites/data/favourites_repository.da
 import 'package:ceylon_odyssey/features/favourites/viewmodels/favourites_view_model.dart';
 import 'package:ceylon_odyssey/features/profile/data/traveller_profile_repository.dart';
 import 'package:ceylon_odyssey/features/profile/viewmodels/traveller_profile_view_model.dart';
+import 'package:ceylon_odyssey/features/my_trips/data/personal_journey_repository.dart';
+import 'package:ceylon_odyssey/features/my_trips/viewmodels/my_trips_view_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +31,11 @@ void main() {
           themePreferenceRepositoryProvider.overrideWithValue(themeRepository),
           travellerProfileRepositoryProvider.overrideWithValue(
             profileRepository,
+          ),
+          personalJourneyRepositoryProvider.overrideWithValue(
+            SharedPreferencesPersonalJourneyRepository(
+              store: _MemoryJourneyStore(),
+            ),
           ),
         ],
         child: const CeylonOdysseyApp(),
@@ -138,7 +145,7 @@ void main() {
     expect(find.text('Appearance'), findsOneWidget);
     await tester.tap(find.text('My Trips').last);
     await tester.pumpAndSettle();
-    expect(find.text('Journey planning is coming next'), findsOneWidget);
+    expect(find.text('Start planning your own journey'), findsOneWidget);
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
     expect(find.text('Find your island story.'), findsOneWidget);
@@ -166,6 +173,23 @@ class _MemoryThemeModeStore implements ThemeModeStore {
   @override
   Future<void> write(String key, String value) async {
     this.value = value;
+  }
+}
+
+class _MemoryJourneyStore implements PersonalJourneyStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
   }
 }
 

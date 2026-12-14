@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/models/geo_coordinates.dart';
+
 enum DestinationCategory {
   beaches('Beaches', Icons.waves_outlined),
   mountains('Mountains', Icons.landscape_outlined),
@@ -34,6 +36,7 @@ class Destination {
     this.bestTimeToVisit,
     this.bestTimeSource,
     required this.informationSources,
+    this.coordinates,
   });
 
   final String id;
@@ -48,4 +51,5 @@ class Destination {
   final String? bestTimeToVisit;
   final String? bestTimeSource;
   final List<String> informationSources;
+  final GeoCoordinates? coordinates;
 }

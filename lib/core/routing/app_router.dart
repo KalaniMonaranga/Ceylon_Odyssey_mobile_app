@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/destinations/views/destination_details_screen.dart';
@@ -6,8 +5,11 @@ import '../../features/destinations/views/explore_screen.dart';
 import '../../features/destinations/viewmodels/explore_view_model.dart';
 import '../../features/favourites/views/favourites_screen.dart';
 import '../../features/home/views/home_screen.dart';
+import '../../features/my_trips/views/journey_destination_selector_screen.dart';
+import '../../features/my_trips/views/journey_details_screen.dart';
+import '../../features/my_trips/views/journey_editor_screen.dart';
+import '../../features/my_trips/views/my_trips_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
-import '../../shared/widgets/app_state_views.dart';
 import '../../shared/navigation/app_shell.dart';
 
 final appRouter = GoRouter(
@@ -47,7 +49,37 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/trips',
-              builder: (context, state) => const MyTripsPlaceholderScreen(),
+              builder: (context, state) => const MyTripsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'new',
+                  builder: (context, state) => JourneyEditorScreen(
+                    preselectedDestinationId:
+                        state.uri.queryParameters['destinationId'],
+                  ),
+                ),
+                GoRoute(
+                  path: 'select',
+                  builder: (context, state) => JourneyDestinationSelectorScreen(
+                    destinationId:
+                        state.uri.queryParameters['destinationId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: ':journeyId',
+                  builder: (context, state) => JourneyDetailsScreen(
+                    journeyId: state.pathParameters['journeyId']!,
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      builder: (context, state) => JourneyEditorScreen(
+                        journeyId: state.pathParameters['journeyId'],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -71,17 +103,3 @@ final appRouter = GoRouter(
     ),
   ],
 );
-
-class MyTripsPlaceholderScreen extends StatelessWidget {
-  const MyTripsPlaceholderScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My Trips')),
-    body: const AppEmptyState(
-      title: 'Journey planning is coming next',
-      message: 'Your saved journeys will appear here when the Journey Planner is available.',
-      icon: Icons.luggage_outlined,
-    ),
-  );
-}

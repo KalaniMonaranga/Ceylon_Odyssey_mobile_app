@@ -7,8 +7,6 @@ import '../../../shared/widgets/app_state_views.dart';
 import '../../favourites/viewmodels/favourites_view_model.dart';
 import '../../favourites/widgets/favourite_action_feedback.dart';
 import '../../../shared/widgets/favourite_icon_button.dart';
-import '../models/destination.dart';
-import '../models/destination_actions.dart';
 import '../viewmodels/destination_details_provider.dart';
 import '../widgets/destination_highlight_tile.dart';
 import '../widgets/destination_image.dart';
@@ -217,9 +215,11 @@ class DestinationDetailsScreen extends ConsumerWidget {
               const SizedBox(width: AppSpacing.small),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => _runTripAction(context, ref, destination),
+                  onPressed: () => context.push(
+                    '/trips/select?destinationId=${Uri.encodeComponent(destination.id)}',
+                  ),
                   icon: const Icon(Icons.add_road),
-                  label: const Text('Add to My Trips'),
+                  label: const Text('Add to a journey'),
                 ),
               ),
             ],
@@ -227,26 +227,6 @@ class DestinationDetailsScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _runTripAction(
-    BuildContext context,
-    WidgetRef ref,
-    Destination destination,
-  ) async {
-    final actions = ref.read(destinationTripActionsProvider);
-    final outcome = await actions.addToMyTrips(destination);
-    if (!context.mounted) return;
-
-    final message = switch (outcome) {
-      DestinationActionOutcome.completed =>
-        '${destination.name} was added to My Trips.',
-      DestinationActionOutcome.unavailable =>
-        'Trip planning is not available yet. ${destination.name} was not added.',
-    };
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
