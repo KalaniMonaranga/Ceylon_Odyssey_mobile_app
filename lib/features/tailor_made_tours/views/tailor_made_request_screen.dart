@@ -1,24 +1,39 @@
+import '../../../core/holiday.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_spacing.dart';
 
 /// A local enquiry-draft tool. It does not send or submit customer data.
-class TailorMadeRequestScreen extends StatefulWidget {
+class TailorMadeRequestScreen extends ConsumerStatefulWidget {
   const TailorMadeRequestScreen({super.key});
 
   @override
-  State<TailorMadeRequestScreen> createState() =>
+  ConsumerState<TailorMadeRequestScreen> createState() =>
       _TailorMadeRequestScreenState();
 }
 
-class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
+class _TailorMadeRequestScreenState
+    extends ConsumerState<TailorMadeRequestScreen> {
   final _formKey = GlobalKey<FormState>();
   final _placesController = TextEditingController();
   final _interestsController = TextEditingController();
   int _travellerCount = 2;
   DateTime? _preferredStartDate;
   String? _draft;
+  DateTime? departure;
+  int children = 0;
+  String? budgetCurrency;
+  final fields = {
+    'Accommodation preference': '',
+    'Estimated budget': '',
+    'Special requirements': '',
+    'Contact name': '',
+    'Email': '',
+    'International phone': '',
+  };
 
   @override
   void dispose() {
@@ -35,6 +50,7 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Center(
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: Padding(
@@ -72,12 +88,12 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Let’s shape a journey around you',
+                    'Your Sri Lanka holiday',
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: AppSpacing.small),
                   Text(
-                    'Share a few ideas for a tailor-made Sri Lanka holiday. This is separate from ready-made tour packages.',
+                    'Tell us where you want to go and how you like to travel.',
                     style: Theme.of(context).textTheme.bodyLarge
                         ?.copyWith(color: colors.onSurfaceVariant),
                   ),
@@ -96,7 +112,7 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
                           const SizedBox(width: AppSpacing.small),
                           Expanded(
                             child: Text(
-                              'This creates a draft on this screen only. It is not sent or submitted, and no booking or availability is confirmed. Copy the draft and share it using a contact method provided to you by Ceylon Odyssey.',
+                              'Local draft only. Copy it to share with Ceylon Odyssey. Nothing is sent or booked.',
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: colors.onSecondaryContainer,
@@ -110,6 +126,7 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
                   const SizedBox(height: AppSpacing.large),
                   Form(
                     key: _formKey,
+                    onChanged: () => setState(() => _draft = null),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -146,7 +163,7 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
                         DropdownButtonFormField<int>(
                           initialValue: _travellerCount,
                           decoration: const InputDecoration(
-                            labelText: 'Travellers',
+                            labelText: 'Adults',
                             prefixIcon: Icon(Icons.group_outlined),
                           ),
                           items: [
@@ -165,16 +182,96 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
                           },
                         ),
                         const SizedBox(height: AppSpacing.medium),
+                        const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: _chooseDate,
                           icon: const Icon(Icons.calendar_month_outlined),
                           label: Text(
                             _preferredStartDate == null
-                                ? 'Add a preferred start date (optional)'
+                                ? 'Arrival date'
                                 : MaterialLocalizations.of(context)
-                                      .formatMediumDate(_preferredStartDate!),
+                                      .formatFullDate(_preferredStartDate!),
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _preferredStartDate == null
+                              ? null
+                              : () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    firstDate: _preferredStartDate!,
+                                    lastDate: DateTime(planningLimit.year + 1),
+                                    initialDate:
+                                        departure ?? _preferredStartDate,
+                                  );
+                                  if (mounted && date != null) {
+                                    setState(() {
+                                      departure = date;
+                                      _draft = null;
+                                    });
+                                  }
+                                },
+                          icon: const Icon(Icons.event),
+                          label: Text(
+                            departure == null
+                                ? 'Departure date'
+                                : MaterialLocalizations.of(context)
+                                      .formatFullDate(departure!),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        DropdownButtonFormField<int>(
+                          initialValue: children,
+                          decoration: const InputDecoration(
+                            labelText: 'Children',
+                          ),
+                          items: [
+                            for (int i = 0; i <= 20; i++)
+                              DropdownMenuItem(value: i, child: Text('$i')),
+                          ],
+                          onChanged: (n) => setState(() => children = n!),
+                        ),
+                        for (final key in fields.keys) ...[
+                          const SizedBox(height: 16),
+                          if (key == 'Estimated budget')
+                            DropdownButtonFormField<String>(
+                              initialValue: budgetCurrency ??= currency(ref),
+                              decoration: const InputDecoration(
+                                labelText: 'Budget currency',
+                              ),
+                              items: [
+                                for (final code in rates.keys)
+                                  DropdownMenuItem(
+                                    value: code,
+                                    child: Text(code),
+                                  ),
+                              ],
+                              onChanged: (value) =>
+                                  setState(() => budgetCurrency = value),
+                            ),
+                          if (key == 'Estimated budget')
+                            const SizedBox(height: 16),
+                          TextFormField(
+                            decoration: InputDecoration(labelText: key),
+                            keyboardType: key == 'Estimated budget'
+                                ? const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  )
+                                : key == 'Email'
+                                ? TextInputType.emailAddress
+                                : key == 'International phone'
+                                ? TextInputType.phone
+                                : TextInputType.text,
+                            onChanged: (v) => fields[key] = v.trim(),
+                            validator: (v) =>
+                                key == 'Estimated budget' &&
+                                    v!.isNotEmpty &&
+                                    !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)
+                                ? 'Enter an amount with up to two decimals'
+                                : null,
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.large),
                       ],
                     ),
@@ -217,28 +314,48 @@ class _TailorMadeRequestScreenState extends State<TailorMadeRequestScreen> {
     final today = DateUtils.dateOnly(DateTime.now());
     final date = await showDatePicker(
       context: context,
-      initialDate: _preferredStartDate ?? today,
+      initialDate: _preferredStartDate?.isBefore(today) ?? true
+          ? today
+          : _preferredStartDate,
       firstDate: today,
-      lastDate: DateTime(today.year + 5, today.month, today.day),
+      lastDate: planningLimit,
       helpText: 'Choose a preferred start date',
     );
     if (date != null && mounted) {
-      setState(() => _preferredStartDate = DateUtils.dateOnly(date));
+      setState(() {
+        _draft = null;
+        _preferredStartDate = date;
+        if (departure?.isBefore(date) ?? false) departure = null;
+      });
     }
   }
 
   void _createDraft() {
     if (!_formKey.currentState!.validate()) return;
+    if (_preferredStartDate != null &&
+        !validTravelDates(
+          _preferredStartDate!,
+          departure ?? _preferredStartDate!,
+        )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Check arrival and departure dates.")),
+      );
+      return;
+    }
     final startDate = _preferredStartDate == null
         ? 'Not selected'
         : MaterialLocalizations.of(context)
-              .formatMediumDate(_preferredStartDate!);
+              .formatFullDate(_preferredStartDate!);
     setState(() {
       _draft = [
         'Tailor-made Sri Lanka holiday enquiry',
         'Places: ${_placesController.text.trim().isEmpty ? 'Open to suggestions' : _placesController.text.trim()}',
         'Interests: ${_interestsController.text.trim().isEmpty ? 'Open to suggestions' : _interestsController.text.trim()}',
-        'Travellers: $_travellerCount',
+        'Adults: $_travellerCount · Children: $children',
+        'Departure: ${departure == null ? "Flexible" : MaterialLocalizations.of(context).formatFullDate(departure!)}',
+        for (final field in fields.entries)
+          if (field.value.isNotEmpty)
+            '${field.key}: ${field.value} ${field.key == "Estimated budget" ? budgetCurrency : ""}',
         'Preferred start date: $startDate',
         'Please advise on a suitable itinerary, pricing and availability.',
       ].join('\n');

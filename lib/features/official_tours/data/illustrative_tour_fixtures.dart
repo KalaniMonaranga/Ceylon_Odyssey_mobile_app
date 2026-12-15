@@ -1,3 +1,4 @@
+import '../models/tour_pricing.dart';
 import '../models/tour_accommodation.dart';
 import '../models/tour_day.dart';
 import '../models/tour_model_helpers.dart';
@@ -5,7 +6,7 @@ import '../models/tour_package.dart';
 import '../models/tour_stop.dart';
 
 /// Synthetic catalogue content for demonstrations and UI development only.
-/// It contains no prices, real hotel partnerships, bookings, or availability.
+/// It contains no approved prices, real hotel partnerships, bookings, or availability.
 class IllustrativeTourFixtures {
   IllustrativeTourFixtures._();
 
@@ -21,198 +22,151 @@ class IllustrativeTourFixtures {
     _package(
       id: 'demo-buddhist-heritage-pilgrimage',
       title: 'Buddhist Heritage Pilgrimage',
-      summary:
-          'An illustrative cultural journey through sacred heritage sites.',
+      summary: 'A cultural journey through sacred heritage sites.',
       description: _disclaimer,
       categories: const ['heritage', 'culture', 'pilgrimage'],
+      usd: 1290,
       days: [
-        _day('Arrival and Colombo temples', [
-          _visit('Gangaramaya Temple', 'colombo'),
-          _activity('Beira Lake heritage walk', 'colombo'),
-        ]),
-        _day('Kandy and the Temple of the Tooth', [
-          _visit('Temple of the Sacred Tooth Relic', 'kandy'),
-          _activity('Kandy Lake and old town walk', 'kandy'),
-        ]),
-        _day('Dambulla cave shrines', [
-          _visit('Dambulla Cave Temple', 'sigiriya'),
-          _activity('Golden Temple museum visit', 'sigiriya'),
-        ]),
-        _day('Anuradhapura sacred city', [
-          _visit('Sri Maha Bodhi precinct', 'anuradhapura'),
-          _visit('Ruwanwelisaya stupa', 'anuradhapura'),
-        ]),
+        _lakesideTemples,
+        _firstKingdoms,
+        _mihintaleAtDusk,
+        _forestMonasteries,
+        _stoneCities,
+        _paintedCaves,
+        _sacredKandy,
+        _craftOfTheHighlands,
+        _kelaniyaPilgrimage,
+        _lagoonFarewell,
       ],
     ),
     _package(
       id: 'demo-grand-sri-lanka-discovery',
       title: 'Grand Sri Lanka Discovery',
-      summary:
-          'An illustrative island circuit from ancient cities to the coast.',
+      summary: 'An island circuit from ancient cities to the coast.',
       description: _disclaimer,
       categories: const ['classic', 'culture', 'nature'],
+      usd: 2180,
       days: [
-        _day('Colombo city introduction', [
-          _visit('Galle Face Green', 'colombo'),
-          _activity('Pettah market heritage walk', 'colombo'),
-        ]),
-        _day('Sigiriya and village life', [
-          _visit('Sigiriya Rock Fortress', 'sigiriya'),
-          _activity('Hiriwadunna village walk', 'sigiriya'),
-        ]),
-        _day('Kandy cultural centre', [
-          _visit('Temple of the Sacred Tooth Relic', 'kandy'),
-          _activity('Kandy cultural dance demonstration', 'kandy'),
-        ]),
-        _day('Hill country in Ella', [
-          _visit('Nine Arch Bridge', 'ella'),
-          _activity('Little Adam’s Peak trail', 'ella'),
-        ]),
-        _day('Galle Fort and southern shore', [
-          _visit('Galle Fort ramparts', 'galle'),
-          _activity('Unawatuna coastal visit', 'galle'),
-        ]),
+        _capitalWelcome,
+        _paintedCaves,
+        _theLionRock,
+        _stoneCities,
+        _sacredKandy,
+        _craftOfTheHighlands,
+        _teaAndWaterfalls,
+        _highlandRailway,
+        _ridgesAndRavines,
+        _leopardCountry,
+        _southernHeadlands,
+        _insideTheFort,
+        _riverAndReef,
+        _lagoonFarewell,
       ],
     ),
     _package(
       id: 'demo-ancient-kingdoms-cultural-triangle',
-      title: 'Ancient Kingdoms and Cultural Triangle',
-      summary:
-          'An illustrative route through Sri Lanka’s celebrated ancient sites.',
+      title: 'Cultural Triangle Tour',
+      summary: 'A route through Sri Lanka’s celebrated ancient sites.',
       description: _disclaimer,
       categories: const ['heritage', 'culture', 'archaeology'],
+      usd: 965,
       days: [
-        _day('Dambulla and Sigiriya', [
-          _visit('Dambulla Cave Temple', 'sigiriya'),
-          _visit('Sigiriya Rock Fortress', 'sigiriya'),
-        ]),
-        _day('Polonnaruwa heritage day', [
-          _visit('Polonnaruwa Vatadage', 'polonnaruwa'),
-          _visit('Gal Vihara stone images', 'polonnaruwa'),
-        ]),
-        _day('Anuradhapura ancient city', [
-          _visit('Jetavanaramaya stupa', 'anuradhapura'),
-          _visit('Abhayagiri monastery complex', 'anuradhapura'),
-        ]),
-        _day('Mihintale and return', [
-          _visit('Mihintale monastery complex', 'anuradhapura'),
-          _activity('Local craft and produce stop', 'anuradhapura'),
-        ]),
+        _lagoonArrival,
+        _firstKingdoms,
+        _paintedCaves,
+        _stoneCities,
+        _theLionRock,
+        _sacredKandy,
+        _lagoonFarewell,
       ],
     ),
     _package(
       id: 'demo-hill-country-escape',
       title: 'Hill Country Escape',
-      summary: 'An illustrative highland escape through tea country and Ella.',
+      summary: 'A highland escape through tea country and Ella.',
       description: _disclaimer,
       categories: const ['hill-country', 'nature', 'rail'],
+      usd: 725,
       days: [
-        _day('Kandy foothills', [
-          _visit('Royal Botanical Gardens, Peradeniya', 'kandy'),
-          _activity('Tea museum visit', 'kandy'),
-        ]),
-        _day('Nuwara Eliya highlands', [
-          _visit('Gregory Lake', 'nuwara-eliya'),
-          _activity('Tea estate landscape walk', 'nuwara-eliya'),
-        ]),
-        _day('Ella mountain trails', [
-          _visit('Nine Arch Bridge', 'ella'),
-          _activity('Ella Rock viewpoint trail', 'ella'),
-        ]),
-        _day('Waterfalls and departure', [
-          _visit('Ravana Falls viewpoint', 'ella'),
-          _activity('Ella town free exploration', 'ella'),
-        ]),
+        _gardensAndTea,
+        _teaAndWaterfalls,
+        _highlandRailway,
+        _ridgesAndRavines,
+        _returnFromTheHills,
       ],
     ),
     _package(
       id: 'demo-wildlife-adventure-expedition',
-      title: 'Wildlife and Adventure Expedition',
-      summary:
-          'An illustrative nature route with trails and wildlife landscapes.',
+      title: 'Wildlife and Adventure Tour',
+      summary: 'A nature route with trails and wildlife landscapes.',
       description: _disclaimer,
       categories: const ['wildlife', 'adventure', 'nature'],
+      usd: 1480,
       days: [
-        _day('Udawalawe landscape', [
-          _visit('Udawalawe National Park visitor area', 'udawalawe'),
-          _activity('Elephant Transit Home visit', 'udawalawe'),
-        ]),
-        _day('Yala region', [
-          _visit('Yala National Park visitor area', 'yala'),
-          _activity('Kirinda coastal viewpoint', 'yala'),
-        ]),
-        _day('Sinharaja rainforest edge', [
-          _visit('Sinharaja Forest Reserve visitor trail', 'sinharaja'),
-          _activity('Guided birdwatching walk', 'sinharaja'),
-        ]),
+        _rainforestTrails,
+        _teaAndWaterfalls,
+        _highlandRailway,
+        _elephantPlains,
+        _leopardCountry,
+        _wetlandBirds,
+        _coralCoast,
+        _lagoonFarewell,
       ],
     ),
     _package(
       id: 'demo-tropical-beaches-sri-lanka',
-      title: 'Tropical Beaches of Sri Lanka',
-      summary: 'An illustrative southern coast journey and relaxed beach stay.',
+      title: 'Tropical Beach Holiday',
+      summary: 'A southern coast journey and relaxed beach stay.',
       description: _disclaimer,
       categories: const ['beach', 'coast', 'relaxation'],
+      usd: 895,
       days: [
-        _day('Galle Fort and coast', [
-          _visit('Galle Fort', 'galle'),
-          _activity('Unawatuna beach visit', 'galle'),
-        ]),
-        _day('Mirissa and Weligama', [
-          _visit('Mirissa beach', 'mirissa'),
-          _activity('Weligama bay coastal walk', 'weligama'),
-        ]),
-        _day('Matara shoreline', [
-          _visit('Polhena beach', 'matara'),
-          _visit('Matara Fort', 'matara'),
-        ]),
+        _riverAndReef,
+        _coralCoast,
+        _southernHeadlands,
+        _sandAndSurf,
+        _insideTheFort,
+        _fortAndPettah,
+        _lagoonFarewell,
       ],
     ),
     _package(
       id: 'demo-complete-sri-lanka-experience',
       title: 'Complete Sri Lanka Experience',
-      summary:
-          'An illustrative extended circuit through culture, hills and coast.',
+      summary: 'An extended circuit through culture, hills and coast.',
       description: _disclaimer,
       categories: const ['classic', 'culture', 'nature', 'coast'],
+      usd: 3190,
       days: [
-        _day('Colombo landmarks', [
-          _visit('Gangaramaya Temple', 'colombo'),
-          _activity('Independence Square visit', 'colombo'),
-        ]),
-        _day('Sigiriya and Dambulla', [
-          _visit('Sigiriya Rock Fortress', 'sigiriya'),
-          _visit('Dambulla Cave Temple', 'sigiriya'),
-        ]),
-        _day('Kandy cultural centre', [
-          _visit('Temple of the Sacred Tooth Relic', 'kandy'),
-          _activity('Peradeniya garden visit', 'kandy'),
-        ]),
-        _day('Nuwara Eliya tea country', [
-          _visit('Gregory Lake', 'nuwara-eliya'),
-          _activity('Tea estate landscape walk', 'nuwara-eliya'),
-        ]),
-        _day('Ella trails and bridge', [
-          _visit('Nine Arch Bridge', 'ella'),
-          _activity('Little Adam’s Peak trail', 'ella'),
-        ]),
-        _day('Yala region', [
-          _visit('Yala National Park visitor area', 'yala'),
-          _activity('Kirinda coastal viewpoint', 'yala'),
-        ]),
-        _day('Galle and southern beaches', [
-          _visit('Galle Fort', 'galle'),
-          _activity('Mirissa beach visit', 'mirissa'),
-        ]),
+        _capitalWelcome,
+        _fortAndPettah,
+        _firstKingdoms,
+        _mihintaleAtDusk,
+        _paintedCaves,
+        _theLionRock,
+        _stoneCities,
+        _elephantCorridor,
+        _sacredKandy,
+        _craftOfTheHighlands,
+        _teaAndWaterfalls,
+        _cloudForest,
+        _highlandRailway,
+        _ridgesAndRavines,
+        _elephantPlains,
+        _leopardCountry,
+        _southernHeadlands,
+        _sandAndSurf,
+        _insideTheFort,
+        _lagoonFarewell,
       ],
     ),
   ]);
 
   static const _disclaimer =
-      'Illustrative demonstration content only. It is not a company-confirmed '
-      'tour, itinerary, hotel booking, price, departure or availability.';
+      'Illustrative demonstration only. Suggested hotels imply no reservation or partnership.\n\nIncluded · Private car and driver, airport transfers, twin-share rooms and breakfast.\n\nExcluded · Flights, visas, insurance, other meals, entrance fees, guides, boats, rail tickets and safari jeeps.';
 
   static TourPackage _package({
+    required int usd,
     required String id,
     required String title,
     required String summary,
@@ -234,12 +188,13 @@ class IllustrativeTourFixtures {
             description: days[index].description,
             stops: days[index].stops,
             overnightAccommodation: index < days.length - 1
-                ? _accommodation(index + 1, id)
+                ? days[index].overnightAccommodation
                 : null,
           ),
       ],
       nights: days.length - 1,
       categoryIds: categories,
+      pricing: TourPricing(samplePricePerTravellerCents: usd * 100),
       version: 1,
       status: TourPackageStatus.published,
       contentProvenance: TourContentProvenance.illustrativeDemo,
@@ -251,67 +206,279 @@ class IllustrativeTourFixtures {
     )..validate();
   }
 
-  static TourDay _day(String title, List<TourStop> stops) => TourDay(
-    dayNumber: 1,
-    title: title,
-    description:
-        'Illustrative route outline; final details require confirmation.',
-    stops: [
-      for (var index = 0; index < stops.length; index++)
-        TourStop(
-          id: stops[index].id,
-          sequence: index + 1,
-          type: stops[index].type,
-          title: stops[index].title,
-          description: stops[index].description,
-          destinationId: stops[index].destinationId,
-          coordinates: stops[index].coordinates,
-          time: stops[index].time,
-          imageReference: stops[index].imageReference,
-          externalMapUrl: stops[index].externalMapUrl,
-        ),
+  static final _lakesideTemples = _day(
+    'Colombo',
+    'Cinnamon Red',
+    'Lakeside temples',
+    'Walk the shaded lakefront between two contrasting Buddhist sanctuaries.',
+    [
+      "Gangaramaya Temple",
+      "Seema Malaka meditation hall",
+      "Beira Lake promenade",
     ],
   );
-
-  static TourStop _visit(String title, String destination) => TourStop(
-    id: 'demo-${_slug(title)}',
-    sequence: 1,
-    type: TourStopType.destinationVisit,
-    title: title,
-    description:
-        'Illustrative attraction visit; timings and access are unconfirmed.',
-    destinationId: _knownDestinationIds.contains(destination)
-        ? destination
-        : null,
-    imageReference: 'demo://illustrative/attractions/${_slug(title)}',
-    externalMapUrl:
-        'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(title)}',
+  static final _fortAndPettah = _day(
+    'Colombo',
+    'Cinnamon Red',
+    'Fort and Pettah',
+    'Trace colonial arcades before tasting fresh fruit in the bazaar.',
+    ["Old Dutch Hospital", "Pettah Market", "Galle Face Green"],
   );
-
-  static TourStop _activity(String title, String destination) => TourStop(
-    id: 'demo-${_slug(title)}',
-    sequence: 2,
-    type: TourStopType.activity,
-    title: title,
-    description: 'Illustrative activity; arrangements are not confirmed.',
-    destinationId: _knownDestinationIds.contains(destination)
-        ? destination
-        : null,
-    imageReference: 'demo://illustrative/activities/${_slug(title)}',
-    externalMapUrl:
-        'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(title)}',
+  static final _firstKingdoms = _day(
+    'Anuradhapura',
+    'The Lakeside at Nuwarawewa',
+    'First kingdoms',
+    'Follow the ancient processional paths from the sacred fig tree to the white dome.',
+    ["Jaya Sri Maha Bodhi", "Ruwanwelisaya", "Brazen Palace ruins"],
   );
-
-  static TourAccommodation _accommodation(int index, String packageId) =>
-      TourAccommodation(
-        name: 'Illustrative sample stay $index (${_slug(packageId)})',
-        address: 'Example address for demonstration only, Sri Lanka',
-        imageReference: 'demo://illustrative/hotels/$packageId/$index',
+  static final _mihintaleAtDusk = _day(
+    'Anuradhapura',
+    'The Lakeside at Nuwarawewa',
+    'Mihintale at dusk',
+    'Explore monastic life in the morning and climb the pilgrimage steps in the cooler afternoon.',
+    ["Abhayagiri Monastery", "Samadhi Buddha", "Mihintale"],
+  );
+  static final _paintedCaves = _day(
+    'Sigiriya',
+    'Hotel Sigiriya',
+    'Painted caves',
+    'Drive through Dambulla and study the ceiling murals by the soft light of the shrines.',
+    ["Dambulla Cave Temple", "Golden Temple Dambulla", "Kandalama Lake"],
+  );
+  static final _theLionRock = _day(
+    'Sigiriya',
+    'Hotel Sigiriya',
+    'The lion rock',
+    'Climb early through the water gardens and finish with a village cooking lesson.',
+    [
+      "Sigiriya Rock Fortress",
+      "Sigiriya Museum",
+      "Hiriwadunna village kitchen",
+    ],
+  );
+  static final _stoneCities = _day(
+    'Sigiriya',
+    'Hotel Sigiriya',
+    'Stone cities',
+    'Cycle between the old royal quarters and the reclining Buddha carved into granite.',
+    ["Polonnaruwa Royal Palace", "Polonnaruwa Vatadage", "Gal Vihara"],
+  );
+  static final _sacredKandy = _day(
+    'Kandy',
+    'The Grand Kandyan Hotel',
+    'Sacred Kandy',
+    'Join the temple procession route and watch drummers introduce Kandyan dance.',
+    [
+      "Sri Dalada Maligawa",
+      "Kandy View Point",
+      "Kandyan dance at Kandy Lake Club",
+    ],
+  );
+  static final _craftOfTheHighlands = _day(
+    'Kandy',
+    'The Grand Kandyan Hotel',
+    'Craft of the highlands',
+    'Compare intricate timber carvings with the painted interiors of a hilltop shrine.',
+    ["Embekke Devalaya", "Lankatilaka Vihara", "Peradeniya Botanical Gardens"],
+  );
+  static final _kelaniyaPilgrimage = _day(
+    'Colombo',
+    'Cinnamon Red',
+    'Kelaniya pilgrimage',
+    'Return by road for a quiet afternoon among temple murals and devotional lamps.',
+    ["Kelaniya Raja Maha Vihara", "Kelani River bank", "Independence Square"],
+  );
+  static final _lagoonFarewell = _day(
+    'Negombo',
+    'Jetwing Blue',
+    'Lagoon farewell',
+    'Stroll the canal and stop for a final coastal lunch before an evening flight.',
+    [
+      "Hamilton Canal Negombo",
+      "Negombo Beach",
+      "Bandaranaike International Airport",
+    ],
+  );
+  static final _teaAndWaterfalls = _day(
+    'Nuwara Eliya',
+    'Grand Hotel',
+    'Tea and waterfalls',
+    'Follow the winding road past cascades to learn how black tea is rolled and graded.',
+    ["Ramboda Falls", "Damro Labookellie Tea Centre", "Gregory Lake"],
+  );
+  static final _highlandRailway = _day(
+    'Ella',
+    '98 Acres Resort',
+    'Highland railway',
+    'Board the mountain train if seats are available and walk to a forest viewpoint above the arches.',
+    ["Nanu Oya Station", "Ella Station", "Nine Arch Bridge"],
+  );
+  static final _ridgesAndRavines = _day(
+    'Ella',
+    '98 Acres Resort',
+    'Ridges and ravines',
+    'Start with a sunrise hike and cool down beside the roadside cascades.',
+    ["Little Adam’s Peak", "Ravana Falls", "Ella town market"],
+  );
+  static final _leopardCountry = _day(
+    'Tissamaharama',
+    'EKHO Safari Tissa',
+    'Leopard country',
+    'Look for waterbirds by the reservoir before a late afternoon jeep drive through scrub forest.',
+    ["Tissa Wewa Tissamaharama", "Yala National Park", "Kirinda Beach"],
+  );
+  static final _southernHeadlands = _day(
+    'Mirissa',
+    'Mandara Resort',
+    'Southern headlands',
+    'Follow the south coast by car and watch fishing boats returning to the bay.',
+    ["Dondra Head Lighthouse", "Mirissa Harbour", "Mirissa Beach"],
+  );
+  static final _insideTheFort = _day(
+    'Galle',
+    'Jetwing Lighthouse',
+    'Inside the fort',
+    'Walk the ramparts at low light and browse the narrow lanes behind the lighthouse.',
+    [
+      "Galle Fort Clock Tower",
+      "Dutch Reformed Church Galle",
+      "Galle Lighthouse",
+    ],
+  );
+  static final _lagoonArrival = _day(
+    'Negombo',
+    'Jetwing Blue',
+    'Lagoon arrival',
+    'Ease into island time on a short boat ride and a sunset walk on the sand.',
+    ["Negombo Lagoon", "St Mary’s Church Negombo", "Negombo Beach Park"],
+  );
+  static final _riverAndReef = _day(
+    'Bentota',
+    'Taj Bentota',
+    'River and reef',
+    'Glide through mangrove channels by boat and explore the coastal gardens.',
+    ["Madu Ganga Balapitiya", "Brief Garden", "Bentota Beach"],
+  );
+  static final _sandAndSurf = _day(
+    'Mirissa',
+    'Mandara Resort',
+    'Sand and surf',
+    'Try a beginner surf lesson in the bay before a slow afternoon on the headland.',
+    ["Weligama Beach", "Taprobane Island viewpoint", "Coconut Tree Hill"],
+  );
+  static final _coralCoast = _day(
+    'Galle',
+    'Jetwing Lighthouse',
+    'Coral coast',
+    'Swim when sea conditions permit and climb through the trees to the white pagoda.',
+    ["Unawatuna Beach", "Japanese Peace Pagoda", "Jungle Beach"],
+  );
+  static final _rainforestTrails = _day(
+    'Kitulgala',
+    'Kitulgala Rest House',
+    'Rainforest trails',
+    'Cross the river with a local guide and listen for endemic birds under the canopy.',
+    ["Makandawa Forest Reserve", "Kelani River Kitulgala", "Kitulgala village"],
+  );
+  static final _elephantPlains = _day(
+    'Udawalawe',
+    'Grand Udawalawe Safari Resort',
+    'Elephant plains',
+    'Ride by jeep through open grassland and scan the reservoir margins for eagles.',
+    ["Udawalawe National Park", "Udawalawe Reservoir", "Elephant Transit Home"],
+  );
+  static final _cloudForest = _day(
+    'Nuwara Eliya',
+    'Grand Hotel',
+    'Cloud forest',
+    'Leave before dawn for the plateau circuit and a picnic beside the falls.',
+    [
+      "Horton Plains National Park",
+      "World’s End Horton Plains",
+      "Baker’s Falls",
+    ],
+  );
+  static final _forestMonasteries = _day(
+    'Sigiriya',
+    'Hotel Sigiriya',
+    'Forest monasteries',
+    'Wander the shaded ruins at the mountain foot and pause beside a historic irrigation tank.',
+    ["Ritigala Monastery", "Habarana Lake", "Aukana Buddha"],
+  );
+  static final _gardensAndTea = _day(
+    'Kandy',
+    'The Grand Kandyan Hotel',
+    'Gardens and tea',
+    'Follow the palm avenue before tracing the history of tea production in the hills.',
+    ["Royal Botanical Gardens Peradeniya", "Ceylon Tea Museum", "Kandy Lake"],
+  );
+  static final _returnFromTheHills = _day(
+    'Colombo',
+    'Cinnamon Red',
+    'Return from the hills',
+    'Break the long drive west with lunch overlooking the river before a final seafront walk.',
+    [
+      "Kitulgala Rest House",
+      "Galle Face Green",
+      "Bandaranaike International Airport",
+    ],
+  );
+  static final _elephantCorridor = _day(
+    'Sigiriya',
+    'Hotel Sigiriya',
+    'Elephant corridor',
+    'Walk through an ancient woodland and take a guided jeep drive near the tank at dusk.',
+    ["Habarana forest trail", "Minneriya National Park", "Minneriya tank"],
+  );
+  static final _wetlandBirds = _day(
+    'Galle',
+    'Jetwing Lighthouse',
+    'Wetland birds',
+    'Follow the southern highway after a morning of birdwatching and end on the fort walls.',
+    ["Bundala National Park", "Hambantota salt pans", "Galle Fort"],
+  );
+  static final _capitalWelcome = _day(
+    'Colombo',
+    'Cinnamon Red',
+    'Capital welcome',
+    'Meet your driver at arrivals and spend the evening sampling street food by the sea.',
+    [
+      "Bandaranaike International Airport",
+      "Independence Memorial Hall",
+      "Galle Face Green",
+    ],
+  );
+  static TourDay _day(
+    String town,
+    String hotel,
+    String title,
+    String story,
+    List<String> stops,
+  ) {
+    final id = town.toLowerCase();
+    return TourDay(
+      dayNumber: 1,
+      title: title,
+      description: '$town · $story',
+      overnightAccommodation: TourAccommodation(
+        name: hotel,
+        address: '$town, Sri Lanka',
         confirmation: TourAccommodationConfirmation.unconfirmed,
-      );
-
-  static String _slug(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-|-$'), '');
+      ),
+      stops: [
+        for (var i = 0; i < stops.length; i++)
+          TourStop(
+            id: 'demo-${title.toLowerCase().replaceAll(" ", "-")}-$i',
+            sequence: i + 1,
+            type: i == 0
+                ? TourStopType.destinationVisit
+                : TourStopType.activity,
+            title: stops[i],
+            destinationId: _knownDestinationIds.contains(id) ? id : null,
+            externalMapUrl:
+                'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent("${stops[i]}, Sri Lanka")}',
+          ),
+      ],
+    );
+  }
 }

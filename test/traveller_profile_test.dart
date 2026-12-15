@@ -97,6 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));
@@ -110,24 +111,33 @@ void main() {
       'amara@example.com',
     );
     await tester.enterText(find.byType(TextFormField).at(2), '+94 77 123 4567');
-    await tester.enterText(find.byType(TextFormField).at(3), 'Sri Lanka');
+    final country = find.byType(TextFormField).at(3);
+    await tester.ensureVisible(country);
+    await tester.tap(country);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Sri Lanka');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sri Lanka').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextFormField).at(4),
+      find.byType(TextFormField).at(6),
       'I love discovering new places.',
     );
     await tester.enterText(find.byType(TextFormField).at(2), '-------');
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Enter at least 7 digits in the phone number.'),
+      find.text('Enter a valid international number with + code.'),
       findsOneWidget,
     );
     await tester.enterText(
       find.byType(TextFormField).at(2),
       '+94 (77) 123-4567',
     );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));
@@ -138,6 +148,7 @@ void main() {
     await tester.tap(find.byTooltip('Edit profile'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Amara Perera');
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));
@@ -145,18 +156,23 @@ void main() {
     expect(find.text('Amara Perera'), findsOneWidget);
     expect(find.text('AP'), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dark'));
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(find.byType(ProfileScreen))).brightness,
       Brightness.dark,
     );
+    await tester.ensureVisible(find.text('Light'));
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(find.byType(ProfileScreen))).brightness,
       Brightness.light,
     );
+    await tester.ensureVisible(find.text('System'));
     await tester.tap(find.text('System'));
     await tester.pumpAndSettle();
 
@@ -208,6 +224,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Profile could not be loaded'), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Clear saved profile and start over'));
     await tester.tap(find.text('Clear saved profile and start over'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -219,6 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Profile could not be loaded'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Clear saved profile and start over'));
     await tester.tap(find.text('Clear saved profile and start over'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -257,6 +277,7 @@ void main() {
       find.byType(TextFormField).at(1),
       'amara@example.com',
     );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));
@@ -268,6 +289,7 @@ void main() {
     expect(find.text('Create your traveller profile'), findsOneWidget);
 
     profileStore.failWrites = false;
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save profile'));

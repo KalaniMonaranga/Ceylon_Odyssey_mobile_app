@@ -1,3 +1,6 @@
+import '../../../core/holiday.dart';
+
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +30,10 @@ class TourPackageDetailsScreen extends ConsumerWidget {
     final package = ref.watch(publishedTourPackageProvider(packageId));
     final destinations = ref.watch(destinationRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Tour details')),
+      appBar: AppBar(
+        actions: [SaveTour(packageId), const CurrencyMenu()],
+        title: const Text('Tour details'),
+      ),
       body: package.when(
         loading: () =>
             const AppLoadingState(message: 'Loading tour details...'),
@@ -114,6 +120,10 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                           _InfoChip(icon: Icons.sell_outlined, label: category),
                       ],
                     ),
+                    if (item.pricing != null) ...[
+                      const SizedBox(height: AppSpacing.large),
+                      _PricingCard(package: item),
+                    ],
                     if (item.description.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.large),
                       _SectionHeading(title: 'About this tour'),
@@ -122,10 +132,6 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                         item.description,
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
-                    ],
-                    if (item.pricing != null) ...[
-                      const SizedBox(height: AppSpacing.large),
-                      _PricingCard(package: item),
                     ],
                     const SizedBox(height: AppSpacing.large),
                     _TourPlanningCard(package: item),
@@ -153,16 +159,16 @@ class TourPackageDetailsScreen extends ConsumerWidget {
   }
 }
 
-class _TourPlanningCard extends StatefulWidget {
+class _TourPlanningCard extends ConsumerStatefulWidget {
   const _TourPlanningCard({required this.package});
 
   final TourPackage package;
 
   @override
-  State<_TourPlanningCard> createState() => _TourPlanningCardState();
+  ConsumerState<_TourPlanningCard> createState() => _TourPlanningCardState();
 }
 
-class _TourPlanningCardState extends State<_TourPlanningCard> {
+class _TourPlanningCardState extends ConsumerState<_TourPlanningCard> {
   int _travellerCount = 1;
   DateTime? _preferredStartDate;
 
@@ -170,9 +176,11 @@ class _TourPlanningCardState extends State<_TourPlanningCard> {
     final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _preferredStartDate ?? today,
+      initialDate: isValidPreferredStartDate(_preferredStartDate)
+          ? _preferredStartDate
+          : today,
       firstDate: today,
-      lastDate: DateTime(today.year + 5, today.month, today.day),
+      lastDate: planningLimit,
       helpText: 'Choose a preferred start date',
     );
     if (picked == null || !mounted) return;
@@ -246,13 +254,13 @@ class _TourPlanningCardState extends State<_TourPlanningCard> {
               ),
               const SizedBox(height: AppSpacing.xSmall),
               Text(
-                formatUsdCents(totalCents),
+                money(totalCents, currency(ref)),
                 key: const Key('tour-estimated-total'),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: AppSpacing.xSmall),
               Text(
-                'Sample estimate only. This is not a confirmed quotation or booking price.',
+                'Demo exchange rates. This is not a confirmed quotation or booking price.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -265,24 +273,50 @@ class _TourPlanningCardState extends State<_TourPlanningCard> {
               icon: const Icon(Icons.calendar_month_outlined),
               label: Text(
                 _preferredStartDate == null
-                    ? 'Choose preferred start date'
-                    : 'Start ${MaterialLocalizations.of(context).formatMediumDate(_preferredStartDate!)}',
+                    ? 'Choose arrival date'
+                    : 'Start ${MaterialLocalizations.of(context).formatFullDate(_preferredStartDate!)}',
               ),
             ),
             if (_preferredStartDate != null) ...[
               const SizedBox(height: AppSpacing.small),
               Text(
-                'Expected end date · ${MaterialLocalizations.of(context).formatMediumDate(endDate!)}',
+                'Departure · ${MaterialLocalizations.of(context).formatFullDate(endDate!)}',
                 key: const Key('tour-expected-end-date'),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ],
             const SizedBox(height: AppSpacing.xSmall),
             Text(
-              'Preferred dates are for planning only; departures and availability are not confirmed.',
+              'Dates and availability are not confirmed.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Apply for tour · Draft'),
+              onPressed: () {
+                if (!isValidPreferredStartDate(_preferredStartDate)) {
+                  _selectPreferredDate();
+                  return;
+                }
+                final code = ref.read(currencyProvider).value ?? 'USD';
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Local application draft'),
+                    content: SelectableText(
+                      '${widget.package.title}\n${MaterialLocalizations.of(context).formatFullDate(_preferredStartDate!)} – ${MaterialLocalizations.of(context).formatFullDate(endDate!)}\n$_travellerCount travellers · ${totalCents == null ? "Price on request" : money(totalCents, code)}\n\nEstimate only. Copy this draft before closing. Nothing has been submitted.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -304,46 +338,48 @@ class _TourDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.medium),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            day.title.isEmpty
-                ? 'Day ${day.dayNumber}'
-                : 'Day ${day.dayNumber} · ${day.title}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (day.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xSmall),
-            Text(
-              day.description,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-          if (day.stops.isEmpty) ...[
-            const SizedBox(height: AppSpacing.small),
-            Text(
-              'No listed visits or activities for this day.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ] else ...[
-            const SizedBox(height: AppSpacing.small),
-            for (final stop in day.stops)
-              _TourStopTile(stop: stop, destinations: destinations),
-          ],
-          if (day.overnightAccommodation != null) ...[
-            const SizedBox(height: AppSpacing.small),
-            _AccommodationCard(
-              accommodation: day.overnightAccommodation!,
-              illustrative: illustrative,
-            ),
-          ],
-        ],
+    child: ExpansionTile(
+      initiallyExpanded: day.dayNumber == 1,
+      childrenPadding: const EdgeInsets.all(12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text(
+        day.title.isEmpty
+            ? 'Day ${day.dayNumber}'
+            : 'Day ${day.dayNumber} · ${day.title}',
+        style: Theme.of(context).textTheme.titleLarge,
       ),
+      children: [
+        if (day.stops.isNotEmpty)
+          if (destinations.findById(day.stops.first.destinationId ?? '')
+              case final d?) ...[
+            Image.asset(d.imageAsset, height: 138, fit: BoxFit.cover),
+            Text('Around ${d.name}'),
+          ],
+        if (day.description.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xSmall),
+          Text(day.description, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+        if (day.stops.isEmpty) ...[
+          const SizedBox(height: AppSpacing.small),
+          Text(
+            'No listed visits or activities for this day.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: AppSpacing.small),
+          for (final stop in day.stops)
+            _TourStopTile(stop: stop, destinations: destinations),
+        ],
+        if (day.overnightAccommodation != null) ...[
+          const SizedBox(height: AppSpacing.small),
+          _AccommodationCard(
+            accommodation: day.overnightAccommodation!,
+            illustrative: illustrative,
+          ),
+        ],
+      ],
     ),
   );
 }
@@ -360,7 +396,7 @@ class _TourStopTile extends StatelessWidget {
         ? null
         : destinations.findById(stop.destinationId!);
     final isVisit = stop.type == TourStopType.destinationVisit;
-    final coordinates = stop.coordinates ?? destination?.coordinates;
+    final coordinates = stop.coordinates;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
       child: Row(
@@ -384,22 +420,35 @@ class _TourStopTile extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  destination?.name ?? stop.title,
+                  stop.title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 if (stop.description.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(stop.description),
                 ],
-                if (destination != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    destination.location,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                if (stop.externalMapUrl case final url?)
+                  TextButton.icon(
+                    icon: const Icon(Icons.map_outlined, size: 16),
+                    label: const Text('Open map'),
+                    onPressed: () async {
+                      try {
+                        final uri = Uri.tryParse(url);
+                        if (uri != null &&
+                            uri.scheme == 'https' &&
+                            await launchUrl(uri)) {
+                          return;
+                        }
+                      } catch (_) {}
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Could not open map.')),
+                        );
+                      }
+                    },
+                  )
+                else if (destination != null)
+                  Text(destination.name),
                 if (stop.time != null) ...[
                   const SizedBox(height: 4),
                   Text('Planned time · ${stop.time}'),
@@ -470,13 +519,13 @@ class _AccommodationCard extends StatelessWidget {
   );
 }
 
-class _PricingCard extends StatelessWidget {
+class _PricingCard extends ConsumerWidget {
   const _PricingCard({required this.package});
 
   final TourPackage package;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     color: Theme.of(context).colorScheme.primaryContainer,
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.medium),
@@ -486,13 +535,13 @@ class _PricingCard extends StatelessWidget {
           Text(
             package.pricing!.provenance ==
                     TourPriceProvenance.illustrativeSample
-                ? 'Illustrative USD sample per traveller'
-                : 'Company-approved USD price per traveller',
+                ? 'Illustrative price per traveller'
+                : 'Company USD base · display estimate',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xSmall),
           Text(
-            formatUsdCents(package.pricing!.samplePricePerTravellerCents),
+            money(package.pricing!.samplePricePerTravellerCents, currency(ref)),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           if (package.pricing!.lkrPricing case final lkr?) ...[
@@ -507,12 +556,12 @@ class _PricingCard extends StatelessWidget {
               TourLkrPriceBasis.companyApproved =>
                 'Company-approved basis: ${lkr.approvalSource}',
               TourLkrPriceBasis.convertedFromUsd =>
-                'Converted using the recorded rate dated ${MaterialLocalizations.of(context).formatMediumDate(lkr.rateDate!)}.',
+                'Converted using the recorded rate dated ${MaterialLocalizations.of(context).formatFullDate(lkr.rateDate!)}.',
             }, style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: AppSpacing.xSmall),
           Text(
-            'This is an estimate for guidance. Final pricing and availability require company review.',
+            'Per person · Demo rates. Final quote subject to review.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           if (package.pricing!.note.isNotEmpty) ...[

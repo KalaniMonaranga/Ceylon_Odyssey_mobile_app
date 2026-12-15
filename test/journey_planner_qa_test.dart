@@ -229,8 +229,8 @@ PersonalJourney _journey({bool includeDayThree = false}) =>
     PersonalJourney.create(
       id: 'qa-journey',
       title: 'QA journey',
-      startDate: DateTime.utc(2026, 12, 10),
-      endDate: DateTime.utc(2026, 12, 12),
+      startDate: DateTime.utc(DateTime.now().year+1, 12, 10),
+      endDate: DateTime.utc(DateTime.now().year+1, 12, 12),
       days: [
         JourneyDay(
           dayNumber: 1,
@@ -270,7 +270,7 @@ PersonalJourney _journey({bool includeDayThree = false}) =>
               : const [],
         ),
       ],
-      now: DateTime.utc(2026, 12, 1),
+      now: DateTime.utc(DateTime.now().year+1, 12, 1),
     );
 
 class _MemoryJourneyStore implements PersonalJourneyStore {

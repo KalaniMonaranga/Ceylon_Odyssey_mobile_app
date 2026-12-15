@@ -47,7 +47,14 @@ void main() {
     await tester.pumpAndSettle();
     _expectDarkTheme(tester, find.byType(HomeScreen));
 
-    await tester.tap(find.text('Explore').last);
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Explore destinations'),
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Explore destinations'));
     await tester.pumpAndSettle();
     _expectDarkTheme(tester, find.byType(ExploreScreen));
 
@@ -59,7 +66,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Back to Explore'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Favourites').last);
+    await tester.tap(find.text('Saved').last);
     await tester.pumpAndSettle();
     _expectDarkTheme(tester, find.byType(FavouritesScreen));
     expect(find.text('Your island list starts here'), findsOneWidget);

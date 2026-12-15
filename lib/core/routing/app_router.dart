@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/destinations/views/destination_details_screen.dart';
+import '../../features/authentication/views/auth_screens.dart';
+import '../../features/authentication/views/admin_route_gate.dart';
 import '../../features/destinations/views/explore_screen.dart';
 import '../../features/destinations/viewmodels/explore_view_model.dart';
 import '../../features/favourites/views/favourites_screen.dart';
@@ -18,6 +20,23 @@ import '../../shared/navigation/app_shell.dart';
 final appRouter = GoRouter(
   initialLocation: '/',
   routes: [
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/register',
+      builder: (context, state) => const RegistrationScreen(),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/verify-email',
+      builder: (context, state) => const VerifyEmailScreen(),
+    ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminRouteGate(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           AppShell(navigationShell: navigationShell),
@@ -33,13 +52,18 @@ final appRouter = GoRouter(
                   builder: (context, state) => const TailorMadeRequestScreen(),
                 ),
                 GoRoute(
-                  path: 'tours',
-                  builder: (context, state) => const TourCatalogScreen(),
+                  path: 'explore',
+                  builder: (context, state) => ExploreScreen(
+                    initialQuery: state.uri.queryParameters['q'],
+                    initialCategory: destinationCategoryFromName(
+                      state.uri.queryParameters['category'],
+                    ),
+                  ),
                   routes: [
                     GoRoute(
-                      path: ':packageId',
-                      builder: (context, state) => TourPackageDetailsScreen(
-                        packageId: state.pathParameters['packageId']!,
+                      path: 'destinations/:destinationId',
+                      builder: (context, state) => DestinationDetailsScreen(
+                        destinationId: state.pathParameters['destinationId']!,
                       ),
                     ),
                   ],
@@ -51,18 +75,13 @@ final appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/explore',
-              builder: (context, state) => ExploreScreen(
-                initialQuery: state.uri.queryParameters['q'],
-                initialCategory: destinationCategoryFromName(
-                  state.uri.queryParameters['category'],
-                ),
-              ),
+              path: '/tours',
+              builder: (context, state) => const TourCatalogScreen(),
               routes: [
                 GoRoute(
-                  path: 'destinations/:destinationId',
-                  builder: (context, state) => DestinationDetailsScreen(
-                    destinationId: state.pathParameters['destinationId']!,
+                  path: ':packageId',
+                  builder: (context, state) => TourPackageDetailsScreen(
+                    packageId: state.pathParameters['packageId']!,
                   ),
                 ),
               ],

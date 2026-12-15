@@ -5,6 +5,8 @@ class TravellerProfile {
     required this.phoneNumber,
     required this.homeCountry,
     required this.introduction,
+    this.nationality = '',
+    this.language = 'English',
   });
 
   final String fullName;
@@ -12,6 +14,7 @@ class TravellerProfile {
   final String phoneNumber;
   final String homeCountry;
   final String introduction;
+  final String nationality, language;
 
   bool get hasValidRequiredFields {
     final name = fullName.trim();
@@ -33,6 +36,8 @@ class TravellerProfile {
   }
 
   Map<String, Object?> toJson() => {
+    'nationality': nationality,
+    'language': language,
     'fullName': fullName,
     'email': email,
     'phoneNumber': phoneNumber,
@@ -42,6 +47,10 @@ class TravellerProfile {
 
   factory TravellerProfile.fromJson(Map<String, Object?> json) =>
       TravellerProfile(
+        nationality: _readString(json, 'nationality'),
+        language: json.containsKey('language')
+            ? _readString(json, 'language')
+            : 'English',
         fullName: _readString(json, 'fullName'),
         email: _readString(json, 'email'),
         phoneNumber: _readString(json, 'phoneNumber'),

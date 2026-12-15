@@ -72,7 +72,14 @@ void main() {
       expect(find.text('Hillside stay'), findsOneWidget);
       expect(find.textContaining('Not a confirmed booking'), findsOneWidget);
 
-      await tester.tap(find.text('Explore').last);
+      await tester.tap(find.text('Home').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Explore destinations'),
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Explore destinations'));
       await tester.pumpAndSettle();
       final sigiriya = find.text('Sigiriya').first;
       await tester.ensureVisible(sigiriya);

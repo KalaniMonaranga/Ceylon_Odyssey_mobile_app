@@ -15,7 +15,7 @@ class AppShell extends StatelessWidget {
     NavigationDestination(
       icon: Icon(Icons.explore_outlined),
       selectedIcon: Icon(Icons.explore),
-      label: 'Explore',
+      label: 'Tours',
     ),
     NavigationDestination(
       icon: Icon(Icons.luggage_outlined),
@@ -25,7 +25,7 @@ class AppShell extends StatelessWidget {
     NavigationDestination(
       icon: Icon(Icons.favorite_border),
       selectedIcon: Icon(Icons.favorite),
-      label: 'Favourites',
+      label: 'Saved',
     ),
     NavigationDestination(
       icon: Icon(Icons.person_outline),
@@ -42,7 +42,8 @@ class AppShell extends StatelessWidget {
       destinations: _destinations,
       onDestinationSelected: (index) => navigationShell.goBranch(
         index,
-        initialLocation: index == navigationShell.currentIndex,
+        initialLocation:
+            index == 1 || index == 0 || index == navigationShell.currentIndex,
       ),
     ),
   );

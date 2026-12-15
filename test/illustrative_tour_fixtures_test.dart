@@ -16,10 +16,10 @@ void main() {
         containsAll([
           'Buddhist Heritage Pilgrimage',
           'Grand Sri Lanka Discovery',
-          'Ancient Kingdoms and Cultural Triangle',
+          'Cultural Triangle Tour',
           'Hill Country Escape',
-          'Wildlife and Adventure Expedition',
-          'Tropical Beaches of Sri Lanka',
+          'Wildlife and Adventure Tour',
+          'Tropical Beach Holiday',
           'Complete Sri Lanka Experience',
         ]),
       );
@@ -34,7 +34,14 @@ void main() {
         expect(package.status, TourPackageStatus.published);
         expect(package.archiveStatus, TourArchiveStatus.active);
         expect(package.days, isNotEmpty);
-        expect(package.pricing, isNull);
+        expect(
+          package.pricing!.provenance,
+          TourPriceProvenance.illustrativeSample,
+        );
+        expect(
+          package.durationDays,
+          [10, 14, 7, 5, 8, 7, 20][packages.indexOf(package)],
+        );
         expect(package.durationDays, package.days.length);
         expect(package.nights, package.durationDays - 1);
         for (var index = 0; index < package.days.length; index++) {
@@ -46,13 +53,14 @@ void main() {
             List.generate(day.stops.length, (stopIndex) => stopIndex + 1),
           );
           for (final stop in day.stops) {
-            expect(stop.imageReference, startsWith('demo://illustrative/'));
+            expect(stop.title, isNotEmpty);
+            expect(day.description, isNotEmpty);
             expect(stop.externalMapUrl, startsWith('https://'));
           }
           if (index < package.nights) {
             final lodging = day.overnightAccommodation!;
-            expect(lodging.name, contains('Illustrative'));
-            expect(lodging.imageReference, startsWith('demo://illustrative/'));
+            expect(lodging.name, isNotEmpty);
+            expect(lodging.address, contains('Sri Lanka'));
             expect(
               lodging.confirmation,
               TourAccommodationConfirmation.unconfirmed,

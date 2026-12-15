@@ -1,3 +1,5 @@
+import '../../../core/holiday.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -248,13 +250,19 @@ class _JourneyEditorScreenState extends ConsumerState<JourneyEditorScreen> {
   Future<void> _chooseStartDate(DateTime start, DateTime end) async {
     final selected = await showDatePicker(
       context: context,
-      initialDate: _asLocalDate(start),
-      firstDate: DateTime(1900),
-      lastDate: _asLocalDate(end),
+      initialDate: _asLocalDate(start).isBefore(todayLocal)
+          ? todayLocal
+          : _asLocalDate(start),
+      firstDate: todayLocal,
+      lastDate: planningLimit,
     );
     if (selected == null || !mounted) return;
     setState(() {
       _startDate = JourneyDates.dateOnly(selected);
+      _endDate = JourneyDates.addDays(
+        _startDate!,
+        JourneyDates.inclusiveDays(start, end) - 1,
+      );
       _destinationDay = _destinationDay.clamp(
         1,
         JourneyDates.inclusiveDays(_startDate!, _endDate!),
@@ -267,6 +275,10 @@ class _JourneyEditorScreenState extends ConsumerState<JourneyEditorScreen> {
     DateTime end,
     DateTime maxEnd,
   ) async {
+    if (_asLocalDate(start).isBefore(todayLocal)) {
+      await _chooseStartDate(start, end);
+      return;
+    }
     final selected = await showDatePicker(
       context: context,
       initialDate: _asLocalDate(end),

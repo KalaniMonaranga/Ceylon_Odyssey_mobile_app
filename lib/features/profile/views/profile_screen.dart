@@ -1,7 +1,14 @@
+import '../../../core/holiday.dart';
+
+import 'package:country_picker/country_picker.dart';
+import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/theme_preference_view_model.dart';
+import '../../authentication/models/auth_account.dart';
+import '../../authentication/viewmodels/auth_providers.dart';
 import '../../../shared/widgets/app_state_views.dart';
 import '../models/traveller_profile.dart';
 import '../viewmodels/traveller_profile_view_model.dart';
@@ -22,11 +29,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = profileState.asData?.value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & settings')),
+      appBar: AppBar(
+        actions: const [CurrencyMenu()],
+        title: const Text('Profile & settings'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           const _ThemePreferenceCard(),
+          const SizedBox(height: 20),
+          const _AccountCard(),
           const SizedBox(height: 20),
           if (profileState.isLoading)
             const SizedBox(
@@ -84,7 +96,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'This profile is stored on this device. Ceylon Odyssey does not use account sign-in or cloud profile sync yet.',
+                      'This traveller profile is stored on this device and remains separate from your Ceylon Odyssey account.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -278,6 +290,178 @@ class _ThemePreferenceCard extends ConsumerWidget {
   }
 }
 
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(authSessionProvider);
+    final account = session.asData?.value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ceylon Odyssey account',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            if (session.isLoading)
+              const LinearProgressIndicator()
+            else if (session.hasError)
+              const Text(
+                'Account status is unavailable. Local travel features are still available.',
+              )
+            else if (account == null) ...[
+              const Text(
+                'You are browsing as a guest. Tours, favourites and trip planning remain available.',
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: () => context.push('/login'),
+                    child: const Text('Login'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => context.push('/register'),
+                    child: const Text('Create account'),
+                  ),
+                ],
+              ),
+            ] else ...[
+              Text(
+                account.displayName.isEmpty
+                    ? 'Customer account'
+                    : account.displayName,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(account.email),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    account.emailVerified
+                        ? Icons.verified_outlined
+                        : Icons.mark_email_unread_outlined,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    account.emailVerified
+                        ? 'Email verified'
+                        : 'Email not verified',
+                  ),
+                ],
+              ),
+              if (!account.emailVerified)
+                TextButton(
+                  onPressed: () async {
+                    try {
+                      await ref
+                          .read(authRepositoryProvider)
+                          .resendVerification();
+                      if (context.mounted) {
+                        _notify(context, 'Verification email sent.');
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        _notify(
+                          context,
+                          'Could not send verification email. Check your connection and try again.',
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Resend verification email'),
+                ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _editName(context, ref, account),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Update name'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      try {
+                        await ref.read(authRepositoryProvider).signOut();
+                      } catch (_) {
+                        if (context.mounted) {
+                          _notify(
+                            context,
+                            'Could not sign out. Please try again.',
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Logout'),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editName(
+    BuildContext context,
+    WidgetRef ref,
+    AuthAccount account,
+  ) async {
+    final controller = TextEditingController(text: account.displayName);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Update account name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Full name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.length < 2) return;
+    try {
+      await ref.read(authRepositoryProvider).updateDisplayName(name);
+      await ref.read(authRepositoryProvider).reloadCurrentUser();
+    } catch (_) {
+      if (context.mounted) {
+        _notify(
+          context,
+          'Account name could not be updated. Please try again.',
+        );
+      }
+    }
+  }
+}
+
+void _notify(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 class _ProfileSummaryCard extends StatelessWidget {
   const _ProfileSummaryCard({
     required this.profile,
@@ -323,9 +507,17 @@ class _ProfileSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      profile.homeCountry.isEmpty
+                      [
+                            profile.homeCountry,
+                            profile.nationality,
+                            profile.language,
+                          ].every((s) => s.isEmpty)
                           ? 'Traveller profile'
-                          : profile.homeCountry,
+                          : [
+                              profile.homeCountry,
+                              profile.nationality,
+                              profile.language,
+                            ].where((s) => s.isNotEmpty).join(' · '),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -414,6 +606,30 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  late final nationality = TextEditingController(
+    text: widget.initialProfile?.nationality,
+  );
+  late final language = TextEditingController(
+    text: widget.initialProfile?.language ?? 'English',
+  );
+  Country? calling;
+  Widget countryField(TextEditingController ctrl, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: TextFormField(
+      controller: ctrl,
+      readOnly: true,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: const Icon(Icons.public),
+        suffixIcon: const Icon(Icons.expand_more),
+      ),
+      onTap: () => selectCountry(
+        context: context,
+        onSelect: (country) => ctrl.text = country.name,
+      ),
+    ),
+  );
+
   late final TextEditingController _countryController;
   late final TextEditingController _introductionController;
   bool _saving = false;
@@ -425,6 +641,11 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
     _nameController = TextEditingController(text: profile?.fullName ?? '');
     _emailController = TextEditingController(text: profile?.email ?? '');
     _phoneController = TextEditingController(text: profile?.phoneNumber ?? '');
+    if (validPhone(_phoneController.text)) {
+      calling = CountryService().findByCode(
+        PhoneNumber.parse(_phoneController.text).isoCode.name,
+      );
+    }
     _countryController = TextEditingController(
       text: profile?.homeCountry ?? '',
     );
@@ -437,6 +658,8 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    nationality.dispose();
+    language.dispose();
     _phoneController.dispose();
     _countryController.dispose();
     _introductionController.dispose();
@@ -498,31 +721,40 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
             TextFormField(
               controller: _phoneController,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone number (optional)',
-                prefixIcon: Icon(Icons.phone_outlined),
+              decoration: InputDecoration(
+                labelText: 'International phone',
+                hintText: '+44 7700 900123',
+                prefixIcon: TextButton(
+                  onPressed: () => selectCountry(
+                    context: context,
+                    showPhoneCode: true,
+                    onSelect: (country) => setState(() {
+                      calling = country;
+                      _phoneController.text = '+${country.phoneCode} ';
+                    }),
+                  ),
+                  child: Text(
+                    calling == null ? '🌐 ▾' : '${calling!.flagEmoji} ▾',
+                  ),
+                ),
               ),
-              validator: (value) {
-                final phone = value?.trim() ?? '';
-                if (phone.isEmpty) return null;
-                if (!RegExp(r'^[+0-9 ()-]{7,20}$').hasMatch(phone)) {
-                  return 'Enter a valid phone number.';
-                }
-                final digits = phone.replaceAll(RegExp(r'\D'), '').length;
-                return digits >= 7
-                    ? null
-                    : 'Enter at least 7 digits in the phone number.';
-              },
+              validator: (v) => v == null || v.trim().isEmpty || validPhone(v)
+                  ? null
+                  : 'Enter a valid international number with + code.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
+            countryField(_countryController, 'Country of residence'),
+            countryField(nationality, 'Nationality'),
             TextFormField(
-              controller: _countryController,
-              textCapitalization: TextCapitalization.words,
+              controller: language,
               decoration: const InputDecoration(
-                labelText: 'Home country (optional)',
-                prefixIcon: Icon(Icons.public_outlined),
+                labelText: 'Preferred language',
+                prefixIcon: Icon(Icons.translate),
               ),
-              maxLength: 80,
+            ),
+            const ListTile(
+              title: Text('Preferred currency'),
+              trailing: CurrencyMenu(),
             ),
             TextFormField(
               controller: _introductionController,
@@ -569,6 +801,8 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
       fullName: _nameController.text.trim(),
       email: _emailController.text.trim(),
       phoneNumber: _phoneController.text.trim(),
+      nationality: nationality.text,
+      language: language.text.trim(),
       homeCountry: _countryController.text.trim(),
       introduction: _introductionController.text.trim(),
     );
@@ -581,4 +815,86 @@ class _TravellerProfileFormState extends State<_TravellerProfileForm> {
       if (mounted) setState(() => _saving = false);
     }
   }
+}
+
+bool validPhone(String input) {
+  if (!RegExp(r'^\+[1-9][0-9 ()-]+$').hasMatch(input.trim()) ||
+      input.replaceAll(RegExp(r'\D'), '').length > 15) {
+    return false;
+  }
+  try {
+    return PhoneNumber.parse(input).isValid();
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> selectCountry({
+  required BuildContext context,
+  required ValueChanged<Country> onSelect,
+  bool showPhoneCode = false,
+}) async {
+  final countries =
+      CountryService()
+          .getAll()
+          .where((c) => c.countryCode != 'WW' && c.phoneCode.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+  var query = '';
+  final selected = await showModalBottomSheet<Country>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, update) {
+        final matches = countries
+            .where(
+              (c) => '${c.name} ${c.countryCode} +${c.phoneCode}'
+                  .toLowerCase()
+                  .contains(query),
+            )
+            .toList();
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Search country or calling code',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) =>
+                      update(() => query = value.trim().toLowerCase()),
+                ),
+              ),
+              if (matches.isEmpty) const Text('No countries found'),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: matches.length,
+                  itemBuilder: (context, index) {
+                    final item = matches[index];
+                    return ListTile(
+                      leading: Text(item.flagEmoji),
+                      title: Text(item.name),
+                      trailing: showPhoneCode
+                          ? Text('+${item.phoneCode}')
+                          : null,
+                      onTap: () => Navigator.pop(context, item),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+  if (selected != null && context.mounted) onSelect(selected);
 }

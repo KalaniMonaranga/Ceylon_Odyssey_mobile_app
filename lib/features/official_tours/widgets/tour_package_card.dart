@@ -1,3 +1,6 @@
+import '../../../core/holiday.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +10,7 @@ import '../models/tour_package.dart';
 import '../models/tour_pricing.dart';
 import 'tour_package_artwork.dart';
 
-class TourPackageCard extends StatelessWidget {
+class TourPackageCard extends ConsumerWidget {
   const TourPackageCard({
     required this.package,
     required this.destinations,
@@ -18,7 +21,7 @@ class TourPackageCard extends StatelessWidget {
   final DestinationRepository destinations;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: () => context.push('/tours/${Uri.encodeComponent(package.id)}'),
@@ -32,6 +35,7 @@ class TourPackageCard extends StatelessWidget {
                 destinations: destinations,
                 height: 168,
               ),
+              Positioned(right: 8, top: 8, child: SaveTour(package.id)),
               Positioned(
                 right: AppSpacing.medium,
                 bottom: AppSpacing.medium,
@@ -109,12 +113,17 @@ class TourPackageCard extends StatelessWidget {
                   Text(
                     package.pricing == null
                         ? 'Price on request'
-                        : '${package.pricing!.provenance == TourPriceProvenance.illustrativeSample ? 'Sample ' : ''}${formatUsdCents(package.pricing!.samplePricePerTravellerCents)} / traveller',
+                        : '${package.pricing!.provenance == TourPriceProvenance.illustrativeSample ? 'Sample ' : ''}${money(package.pricing!.samplePricePerTravellerCents, currency(ref))} / person',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ],
+                if (currency(ref) != "USD") const Text("Demo exchange rate"),
+                FilledButton.tonal(
+                  onPressed: () => context.push("/tours/${package.id}"),
+                  child: const Text("View itinerary"),
+                ),
                 if (package.pricing?.lkrPricing case final lkr?) ...[
                   const SizedBox(height: AppSpacing.xSmall),
                   Text(

@@ -66,22 +66,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsWidgets);
-    expect(find.text('Explore'), findsWidgets);
+    expect(find.text('Tours'), findsWidgets);
     expect(find.text('My Trips'), findsWidgets);
-    expect(find.text('Favourites'), findsWidgets);
+    expect(find.text('Saved'), findsWidgets);
     expect(find.text('Profile'), findsWidgets);
-    expect(find.text('Find your island story.'), findsOneWidget);
-    expect(find.text('Explore Our Tour Packages'), findsOneWidget);
-    expect(find.text('Journeys to inspire'), findsOneWidget);
+    expect(find.text('Ceylon Odyssey'), findsOneWidget);
+    expect(find.text('Featured tours'), findsOneWidget);
+    expect(find.text('Browse tours'), findsOneWidget);
 
-    await tester.tap(find.text('See all packages'));
+    await tester.tap(find.text('Tours'));
     await tester.pumpAndSettle();
     expect(find.text('Official tour packages'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Plan a trip'));
-    await tester.tap(find.text('Plan a trip'));
+    await tester.tap(find.text('Tailor-made holidays'));
     await tester.pumpAndSettle();
     expect(find.text('Tailor-made holiday enquiry'), findsOneWidget);
     await tester.ensureVisible(find.text('Create enquiry draft'));
@@ -92,7 +90,7 @@ void main() {
       findsOneWidget,
     );
     await tester.enterText(
-      find.byType(TextFormField).last,
+      find.byType(TextFormField).at(1),
       'Culture and wildlife',
     );
     await tester.ensureVisible(find.text('Create enquiry draft'));
@@ -108,15 +106,12 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Favourites').last);
+    await tester.tap(find.text('Saved').last);
     await tester.pumpAndSettle();
     expect(find.text('Your island list starts here'), findsOneWidget);
     await tester.tap(find.text('Explore destinations'));
     await tester.pumpAndSettle();
     expect(find.text('Find your next place'), findsOneWidget);
-    await tester.tap(find.text('Home').last);
-    await tester.pumpAndSettle();
-
     await tester.enterText(find.byType(TextField), 'Miri');
     await tester.pumpAndSettle();
     expect(find.text('Mirissa'), findsWidgets);
@@ -124,7 +119,7 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
 
-    final featuredExploreButton = find.text('Explore').first;
+    final featuredExploreButton = find.text('Sigiriya').first;
     await tester.ensureVisible(featuredExploreButton);
     await tester.tap(featuredExploreButton);
     await tester.pumpAndSettle();
@@ -185,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove from favourites'), findsOneWidget);
 
-    await tester.tap(find.text('Favourites').last);
+    await tester.tap(find.text('Saved').last);
     await tester.pumpAndSettle();
     expect(find.text('Mirissa'), findsOneWidget);
     expect(find.text('Matara District, Southern Province'), findsOneWidget);
@@ -206,7 +201,7 @@ void main() {
     expect(find.text('Start planning your own journey'), findsOneWidget);
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
-    expect(find.text('Find your island story.'), findsOneWidget);
+    expect(find.text('Ceylon Odyssey'), findsOneWidget);
   });
 }
 

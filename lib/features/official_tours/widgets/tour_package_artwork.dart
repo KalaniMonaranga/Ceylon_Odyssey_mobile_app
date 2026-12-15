@@ -19,10 +19,17 @@ class TourPackageArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final destination = package.destinationIds
-        .map(destinations.findById)
-        .whereType()
-        .firstOrNull;
+    final preferred = switch (package.id) {
+      'demo-grand-sri-lanka-discovery' => 'galle',
+      'demo-tropical-beaches-sri-lanka' => 'mirissa',
+      'demo-hill-country-escape' => 'ella',
+      'demo-complete-sri-lanka-experience' => 'kandy',
+      _ => null,
+    };
+    final destination = [
+      if (package.destinationIds.contains(preferred)) preferred!,
+      ...package.destinationIds,
+    ].map(destinations.findById).whereType().firstOrNull;
     if (destination != null) {
       return SizedBox(
         height: height,

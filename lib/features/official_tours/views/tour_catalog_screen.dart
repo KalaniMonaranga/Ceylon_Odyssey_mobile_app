@@ -1,3 +1,5 @@
+import '../../../core/holiday.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,7 +49,10 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
     final destinations = ref.watch(destinationRepositoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Official tour packages')),
+      appBar: AppBar(
+        actions: const [CurrencyMenu()],
+        title: const Text('Official tour packages'),
+      ),
       body: packages.when(
         loading: () => const AppLoadingState(
           message: 'Loading published tour packages...',
@@ -126,7 +131,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                   ? 2
                   : 1;
               final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-              final cardExtent = 460.0 * (textScale < 1 ? 1.0 : textScale);
+              final cardExtent = 540.0 * (textScale < 1 ? 1.0 : textScale);
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1100),
@@ -141,7 +146,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                             AppSpacing.small,
                           ),
                           child: Text(
-                            'Explore ready-made Sri Lankan itineraries. Demonstration packages are marked clearly; any displayed sample prices are per traveller and subject to review.',
+                            'Sri Lanka  ·  Demo prices and exchange rates per person',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: Theme.of(context)
@@ -196,20 +201,32 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                             AppSpacing.screenPadding,
                             AppSpacing.xLarge,
                           ),
-                          sliver: SliverGrid.builder(
-                            itemCount: visiblePackages.length,
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  crossAxisSpacing: AppSpacing.medium,
-                                  mainAxisSpacing: AppSpacing.medium,
-                                  mainAxisExtent: cardExtent,
+                          sliver: columns == 1
+                              ? SliverList.separated(
+                                  itemCount: visiblePackages.length,
+                                  itemBuilder: (context, index) =>
+                                      TourPackageCard(
+                                        package: visiblePackages[index],
+                                        destinations: destinations,
+                                      ),
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 16),
+                                )
+                              : SliverGrid.builder(
+                                  itemCount: visiblePackages.length,
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: columns,
+                                        crossAxisSpacing: AppSpacing.medium,
+                                        mainAxisSpacing: AppSpacing.medium,
+                                        mainAxisExtent: cardExtent,
+                                      ),
+                                  itemBuilder: (context, index) =>
+                                      TourPackageCard(
+                                        package: visiblePackages[index],
+                                        destinations: destinations,
+                                      ),
                                 ),
-                            itemBuilder: (context, index) => TourPackageCard(
-                              package: visiblePackages[index],
-                              destinations: destinations,
-                            ),
-                          ),
                         ),
                     ],
                   ),
@@ -223,7 +240,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
   }
 }
 
-class _CatalogueFilters extends StatelessWidget {
+class _CatalogueFilters extends ConsumerWidget {
   const _CatalogueFilters({
     required this.searchController,
     required this.durations,
@@ -263,7 +280,7 @@ class _CatalogueFilters extends StatelessWidget {
   final VoidCallback onReset;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     margin: const EdgeInsets.fromLTRB(
       AppSpacing.screenPadding,
       AppSpacing.small,
@@ -325,7 +342,7 @@ class _CatalogueFilters extends StatelessWidget {
                     for (final price in prices)
                       _DropdownOption<int?>(
                         price,
-                        'Up to ${formatUsdCents(price)}',
+                        'Up to ${money(price, currency(ref))}',
                       ),
                   ],
                   onChanged: onBudgetChanged,

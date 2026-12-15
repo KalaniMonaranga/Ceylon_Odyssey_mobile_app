@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:async';
 
 import 'package:ceylon_odyssey/app.dart';
@@ -28,6 +30,27 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
+    'guest can open Tours directly, save a package and reopen from Saved',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final item = IllustrativeTourFixtures.packages.first;
+      await _mount(tester, _FixtureTourRepository([item]));
+      await tester.tap(find.text('Tours'));
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byTooltip('Save tour'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove saved tour'), findsOneWidget);
+      await tester.tap(find.text('Saved'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Tab, 'Tours'));
+      await tester.pumpAndSettle();
+      expect(find.text(item.title), findsOneWidget);
+      await _tapVisible(tester, find.text('View itinerary'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TourPackageDetailsScreen), findsOneWidget);
+    },
+  );
+  testWidgets(
     'illustrative package provenance is visible in cards and details',
     (tester) async {
       final package = IllustrativeTourFixtures.packages.first;
@@ -44,7 +67,7 @@ void main() {
     tester,
   ) async {
     await _mount(tester, _FixtureTourRepository(const []));
-    expect(find.text('Find your island story.'), findsOneWidget);
+    expect(find.text('Ceylon Odyssey'), findsOneWidget);
     expect(find.text('Home'), findsWidgets);
     expect(find.text('My Trips'), findsWidgets);
     final toursShortcut = find.text('See all packages');
@@ -196,7 +219,7 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.text('Day 7'), findsOneWidget);
-      expect(find.textContaining('USD '), findsNothing);
+      expect(find.textContaining(RegExp(r'USD \d')), findsNothing);
       expect(find.textContaining('Coordinates'), findsNothing);
       expect(find.text('Planned overnight accommodation'), findsNothing);
     },
@@ -491,9 +514,31 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('tour-preferred-date')));
     await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(CalendarDatePicker),
+            matching: find.textContaining('${DateTime.now().year}'),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final year = DateTime.now().year + 5;
+    await tester.scrollUntilVisible(
+      find.text('$year'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('$year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('tour-expected-end-date')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('tour-expected-end-date'))).data,
+      contains('$year'),
+    );
     expect(find.textContaining('not confirmed'), findsOneWidget);
   });
 

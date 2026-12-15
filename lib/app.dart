@@ -12,6 +12,7 @@ class CeylonOdysseyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themePreferenceViewModelProvider);
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       title: 'Ceylon Odyssey',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
