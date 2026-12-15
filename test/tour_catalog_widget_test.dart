@@ -10,13 +10,17 @@ import 'package:ceylon_odyssey/features/favourites/viewmodels/favourites_view_mo
 import 'package:ceylon_odyssey/features/official_tours/data/tour_package_repository.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_accommodation.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_day.dart';
+import 'package:ceylon_odyssey/features/official_tours/models/tour_estimator.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_filters.dart';
+import 'package:ceylon_odyssey/features/official_tours/models/tour_model_helpers.dart';
+import 'package:ceylon_odyssey/features/official_tours/models/tour_catalog_search.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_package.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_pricing.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_stop.dart';
 import 'package:ceylon_odyssey/features/official_tours/viewmodels/tour_package_providers.dart';
 import 'package:ceylon_odyssey/features/official_tours/views/tour_catalog_screen.dart';
 import 'package:ceylon_odyssey/features/official_tours/views/tour_package_details_screen.dart';
+import 'package:ceylon_odyssey/features/official_tours/widgets/tour_package_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,7 +132,7 @@ void main() {
         _FixtureTourRepository([threeDayTour, sevenDayTour]),
       );
       await _openCatalog(tester);
-      await tester.tap(find.text('Three day test tour'));
+      await _tapVisible(tester, find.text('Three day test tour'));
       await tester.pumpAndSettle();
 
       expect(find.byType(TourPackageDetailsScreen), findsOneWidget);
@@ -160,7 +164,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Seven day test tour'));
+      await _tapVisible(tester, find.text('Seven day test tour'));
       await tester.pumpAndSettle();
       expect(find.text('7 days'), findsOneWidget);
       await tester.scrollUntilVisible(
@@ -188,7 +192,7 @@ void main() {
       Theme.of(tester.element(find.byType(TourCatalogScreen))).brightness,
       Brightness.light,
     );
-    await tester.tap(find.text('Light theme test tour'));
+    await _tapVisible(tester, find.text('Light theme test tour'));
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(find.byType(TourPackageDetailsScreen)))
@@ -210,12 +214,367 @@ void main() {
       Theme.of(tester.element(find.byType(TourCatalogScreen))).brightness,
       Brightness.dark,
     );
-    await tester.tap(find.text('Dark theme test tour'));
+    await _tapVisible(tester, find.text('Dark theme test tour'));
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(find.byType(TourPackageDetailsScreen)))
           .brightness,
       Brightness.dark,
+    );
+  });
+
+  testWidgets('search is case-insensitive, clearable and shows no results', (
+    tester,
+  ) async {
+    final package = _package(
+      id: 'search-fixture',
+      title: 'Southern Coast Sample',
+      firstDayStops: const [
+        TourStop(
+          id: 'search-galle-stop',
+          sequence: 1,
+          type: TourStopType.destinationVisit,
+          title: 'Fort visit',
+          destinationId: 'galle',
+        ),
+      ],
+    );
+    await _mount(tester, _FixtureTourRepository([package]));
+    await _openCatalog(tester);
+
+    final searchField = find.byKey(const Key('tour-search-field'));
+    await tester.enterText(searchField, 'gALLe');
+    await tester.pumpAndSettle();
+    expect(find.text('Southern Coast Sample'), findsOneWidget);
+
+    await tester.enterText(searchField, 'no matching package');
+    await tester.pumpAndSettle();
+    expect(find.text('No tours match your search'), findsOneWidget);
+    await _tapVisible(tester, find.text('Reset search and filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Southern Coast Sample'), findsOneWidget);
+
+    await tester.enterText(searchField, 'coast');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tour-search-clear')));
+    await tester.pumpAndSettle();
+    expect(find.text('Southern Coast Sample'), findsOneWidget);
+  });
+
+  testWidgets('duration, budget, category and destination combine and reset', (
+    tester,
+  ) async {
+    final matches = _package(
+      id: 'combined-match',
+      title: 'Combined filter match',
+      duration: 3,
+      pricing: const TourPricing(samplePricePerTravellerCents: 10000),
+      categoryIds: const ['coast'],
+      firstDayStops: const [
+        TourStop(
+          id: 'combined-galle',
+          sequence: 1,
+          type: TourStopType.destinationVisit,
+          title: 'Galle visit',
+          destinationId: 'galle',
+        ),
+      ],
+    );
+    final expensive = _package(
+      id: 'combined-expensive',
+      title: 'Over budget test',
+      duration: 3,
+      pricing: const TourPricing(samplePricePerTravellerCents: 50000),
+      categoryIds: const ['coast'],
+      firstDayStops: matches.days.first.stops,
+    );
+    final longTour = _package(
+      id: 'combined-long',
+      title: 'Long duration test',
+      duration: 7,
+      pricing: const TourPricing(samplePricePerTravellerCents: 10000),
+      categoryIds: const ['coast'],
+      firstDayStops: matches.days.first.stops,
+    );
+    final otherDestination = _package(
+      id: 'combined-destination',
+      title: 'Other destination test',
+      duration: 3,
+      pricing: const TourPricing(samplePricePerTravellerCents: 10000),
+      categoryIds: const ['coast'],
+      firstDayStops: const [
+        TourStop(
+          id: 'combined-ella',
+          sequence: 1,
+          type: TourStopType.destinationVisit,
+          title: 'Ella visit',
+          destinationId: 'ella',
+        ),
+      ],
+    );
+    await _mount(
+      tester,
+      _FixtureTourRepository([matches, expensive, longTour, otherDestination]),
+    );
+    await _openCatalog(tester);
+
+    await tester.tap(find.byKey(const Key('tour-duration-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 days').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tour-budget-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Up to USD 100.00').last);
+    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.byKey(const Key('tour-facet-filters')));
+    await _tapVisible(tester, find.widgetWithText(FilterChip, 'coast'));
+    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.widgetWithText(FilterChip, 'Galle'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'coast'))
+          .selected,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Galle'))
+          .selected,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<DropdownButton<int?>>(
+            find.descendant(
+              of: find.byKey(const Key('tour-duration-filter')),
+              matching: find.byType(DropdownButton<int?>),
+            ),
+          )
+          .value,
+      3,
+    );
+    expect(
+      tester
+          .widget<DropdownButton<int?>>(
+            find.descendant(
+              of: find.byKey(const Key('tour-budget-filter')),
+              matching: find.byType(DropdownButton<int?>),
+            ),
+          )
+          .value,
+      10000,
+    );
+    await _scrollIntoView(tester, find.text('Combined filter match'));
+    expect(find.text('Combined filter match'), findsOneWidget);
+    expect(find.text('Over budget test'), findsNothing);
+    expect(find.text('Long duration test'), findsNothing);
+    expect(find.text('Other destination test'), findsNothing);
+
+    await _tapVisible(tester, find.byKey(const Key('tour-filters-reset')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'coast'))
+          .selected,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Galle'))
+          .selected,
+      isFalse,
+    );
+    await _scrollIntoView(tester, find.text('Combined filter match'));
+    expect(find.text('Combined filter match'), findsOneWidget);
+    await _scrollIntoView(tester, find.text('Over budget test'));
+    expect(find.text('Over budget test'), findsOneWidget);
+    await _scrollIntoView(tester, find.text('Long duration test'));
+    expect(find.text('Long duration test'), findsOneWidget);
+    await _scrollIntoView(tester, find.text('Other destination test'));
+    expect(find.text('Other destination test'), findsOneWidget);
+  });
+
+  testWidgets('estimator handles traveller changes and missing prices', (
+    tester,
+  ) async {
+    final priced = _package(
+      id: 'estimate-priced',
+      title: 'Estimate test tour',
+      pricing: const TourPricing(samplePricePerTravellerCents: 10001),
+    );
+    final unpriced = _package(
+      id: 'estimate-unpriced',
+      title: 'Price request test tour',
+      pricing: null,
+    );
+    await _mount(tester, _FixtureTourRepository([priced, unpriced]));
+    await _openCatalog(tester);
+    await _tapVisible(tester, find.text('Estimate test tour'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TourPackageDetailsScreen), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tour-estimated-total')),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.byKey(const Key('tour-estimated-total')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('tour-estimated-total'))).data,
+      'USD 100.01',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tour-traveller-count')),
+      160,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('tour-traveller-count')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 travellers').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('tour-estimated-total'))).data,
+      'USD 300.03',
+    );
+    expect(find.textContaining('not a confirmed quotation'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('Price request test tour'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tour-price-on-request')),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Price on request'), findsOneWidget);
+    expect(find.byKey(const Key('tour-estimated-total')), findsNothing);
+  });
+
+  testWidgets('preferred date shows the expected end date', (tester) async {
+    await _mount(
+      tester,
+      _FixtureTourRepository([
+        _package(id: 'date-fixture', title: 'Date test tour', duration: 3),
+      ]),
+    );
+    await _openCatalog(tester);
+    await _tapVisible(tester, find.text('Date test tour'));
+    await tester.pumpAndSettle();
+    await _scrollDetailsIntoView(
+      tester,
+      find.byKey(const Key('tour-preferred-date')),
+    );
+    await tester.tap(find.byKey(const Key('tour-preferred-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tour-expected-end-date')), findsOneWidget);
+    expect(find.textContaining('not confirmed'), findsOneWidget);
+  });
+
+  mainModelTests();
+}
+
+Future<void> _scrollDetailsIntoView(WidgetTester tester, Finder finder) async {
+  final listView = find.byType(ListView).last;
+  for (var attempt = 0; attempt < 12; attempt++) {
+    if (finder.evaluate().isEmpty) {
+      await tester.drag(listView, const Offset(0, -220));
+      await tester.pumpAndSettle();
+      continue;
+    }
+    final center = tester.getCenter(finder);
+    if (center.dy >= 104 && center.dy <= 512) return;
+    await tester.drag(listView, Offset(0, center.dy > 512 ? -220 : 220));
+    await tester.pumpAndSettle();
+  }
+}
+
+void mainModelTests() {
+  test(
+    'search helper matches package text and destination case-insensitively',
+    () {
+      final package = _package(
+        id: 'search-unit',
+        title: 'Island Sample',
+        firstDayStops: const [
+          TourStop(
+            id: 'destination-unit',
+            sequence: 1,
+            type: TourStopType.destinationVisit,
+            title: 'Southern Fort',
+            destinationId: 'galle',
+          ),
+        ],
+      );
+      expect(tourMatchesSearch(package, 'iSlAnD'), isTrue);
+      expect(tourMatchesSearch(package, 'SYNTHETIC'), isTrue);
+      expect(
+        tourMatchesSearch(
+          package,
+          'GALLe',
+          destinationNames: {'galle': 'Galle'},
+        ),
+        isTrue,
+      );
+      expect(tourMatchesSearch(package, 'absent'), isFalse);
+    },
+  );
+
+  test('estimates use integer USD cents and validate traveller count', () {
+    expect(
+      estimateTourTotalCents(pricePerTravellerCents: 10001, travellerCount: 3),
+      30003,
+    );
+    expect(
+      formatUsdCents(
+        estimateTourTotalCents(
+          pricePerTravellerCents: 10001,
+          travellerCount: 3,
+        ),
+      ),
+      'USD 300.03',
+    );
+    expect(
+      () => estimateTourTotalCents(
+        pricePerTravellerCents: 10000,
+        travellerCount: 0,
+      ),
+      throwsA(isA<TourValidationException>()),
+    );
+    expect(
+      () => estimateTourTotalCents(
+        pricePerTravellerCents: 0x7fffffffffffffff,
+        travellerCount: 2,
+      ),
+      throwsA(isA<TourValidationException>()),
+    );
+  });
+
+  test('preferred date calculations respect duration and validate dates', () {
+    final start = DateTime(2028, 2, 28);
+    expect(expectedTourEndDate(start, 1), DateTime(2028, 2, 28));
+    expect(expectedTourEndDate(start, 3), DateTime(2028, 3, 1));
+    expect(
+      isValidPreferredStartDate(
+        DateTime(2030, 1, 3),
+        today: DateTime(2030, 1, 2),
+      ),
+      isTrue,
+    );
+    expect(
+      isValidPreferredStartDate(
+        DateTime(2030, 1, 1),
+        today: DateTime(2030, 1, 2),
+      ),
+      isFalse,
+    );
+    expect(isValidPreferredStartDate(null), isFalse);
+    expect(
+      () => expectedTourEndDate(start, 0),
+      throwsA(isA<TourValidationException>()),
     );
   });
 }
@@ -252,6 +611,32 @@ Future<void> _openCatalog(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await _scrollIntoView(tester, finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollIntoView(WidgetTester tester, Finder finder) async {
+  final scrollView = find.byType(CustomScrollView).last;
+  final screenHeight =
+      tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  for (var attempt = 0; attempt < 12; attempt++) {
+    if (finder.evaluate().isEmpty) {
+      await tester.drag(scrollView, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      continue;
+    }
+    final center = tester.getCenter(finder);
+    if (center.dy >= 104 && center.dy <= screenHeight - 88) break;
+    await tester.drag(
+      scrollView,
+      Offset(0, center.dy > screenHeight - 88 ? -240 : 240),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
 // All package content below is synthetic test data; none is app catalogue data.
 TourPackage _package({
   required String id,
@@ -259,6 +644,7 @@ TourPackage _package({
   int duration = 3,
   TourPackageStatus status = TourPackageStatus.published,
   TourPricing? pricing = const TourPricing(samplePricePerTravellerCents: 25000),
+  List<String> categoryIds = const ['test-category'],
   List<TourStop> firstDayStops = const [],
   TourAccommodation? accommodation,
 }) {
@@ -269,7 +655,7 @@ TourPackage _package({
     summary: 'Synthetic test summary.',
     description: 'Synthetic test description.',
     nights: duration - 1,
-    categoryIds: const ['test-category'],
+    categoryIds: categoryIds,
     days: [
       for (var day = 1; day <= duration; day++)
         TourDay(

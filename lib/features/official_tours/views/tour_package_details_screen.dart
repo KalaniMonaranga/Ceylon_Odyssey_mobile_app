@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_state_views.dart';
+import '../models/tour_estimator.dart';
 import '../../destinations/data/destination_repository.dart';
 import '../../destinations/viewmodels/destination_catalog_provider.dart';
 import '../../../core/models/geo_coordinates.dart';
@@ -113,6 +114,8 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.large),
                       _PricingCard(package: item),
                     ],
+                    const SizedBox(height: AppSpacing.large),
+                    _TourPlanningCard(package: item),
                     const SizedBox(height: AppSpacing.xLarge),
                     _SectionHeading(title: 'Day-by-day itinerary'),
                     const SizedBox(height: AppSpacing.medium),
@@ -126,6 +129,144 @@ class TourPackageDetailsScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _TourPlanningCard extends StatefulWidget {
+  const _TourPlanningCard({required this.package});
+
+  final TourPackage package;
+
+  @override
+  State<_TourPlanningCard> createState() => _TourPlanningCardState();
+}
+
+class _TourPlanningCardState extends State<_TourPlanningCard> {
+  int _travellerCount = 1;
+  DateTime? _preferredStartDate;
+
+  Future<void> _selectPreferredDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _preferredStartDate ?? today,
+      firstDate: today,
+      lastDate: DateTime(today.year + 5, today.month, today.day),
+      helpText: 'Choose a preferred start date',
+    );
+    if (picked == null || !mounted) return;
+    if (!isValidPreferredStartDate(picked)) return;
+    setState(() => _preferredStartDate = DateUtils.dateOnly(picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pricing = widget.package.pricing;
+    final totalCents = pricing == null
+        ? null
+        : estimateTourTotalCents(
+            pricePerTravellerCents: pricing.samplePricePerTravellerCents,
+            travellerCount: _travellerCount,
+          );
+    final endDate = _preferredStartDate == null
+        ? null
+        : expectedTourEndDate(
+            _preferredStartDate!,
+            widget.package.durationDays,
+          );
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.medium),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Plan your trip',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.medium),
+            Text('Travellers', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: AppSpacing.xSmall),
+            DropdownButton<int>(
+              key: const Key('tour-traveller-count'),
+              value: _travellerCount,
+              isExpanded: true,
+              items: [
+                for (var count = 1; count <= 20; count++)
+                  DropdownMenuItem(
+                    value: count,
+                    child: Text(
+                      '$count ${count == 1 ? 'traveller' : 'travellers'}',
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value == null || value < 1) return;
+                setState(() => _travellerCount = value);
+              },
+            ),
+            const SizedBox(height: AppSpacing.small),
+            if (totalCents == null) ...[
+              Text(
+                'Price on request',
+                key: const Key('tour-price-on-request'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.xSmall),
+              Text(
+                'The company can provide a price for your selected group size.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ] else ...[
+              Text(
+                'Estimated total for $_travellerCount ${_travellerCount == 1 ? 'traveller' : 'travellers'}',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: AppSpacing.xSmall),
+              Text(
+                formatUsdCents(totalCents),
+                key: const Key('tour-estimated-total'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppSpacing.xSmall),
+              Text(
+                'Sample estimate only. This is not a confirmed quotation or booking price.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.large),
+            OutlinedButton.icon(
+              key: const Key('tour-preferred-date'),
+              onPressed: _selectPreferredDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                _preferredStartDate == null
+                    ? 'Choose preferred start date'
+                    : 'Start ${MaterialLocalizations.of(context).formatMediumDate(_preferredStartDate!)}',
+              ),
+            ),
+            if (_preferredStartDate != null) ...[
+              const SizedBox(height: AppSpacing.small),
+              Text(
+                'Expected end date · ${MaterialLocalizations.of(context).formatMediumDate(endDate!)}',
+                key: const Key('tour-expected-end-date'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xSmall),
+            Text(
+              'Preferred dates are for planning only; departures and availability are not confirmed.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
