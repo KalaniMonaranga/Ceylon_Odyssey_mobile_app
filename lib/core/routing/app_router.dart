@@ -9,6 +9,8 @@ import '../../features/my_trips/views/journey_destination_selector_screen.dart';
 import '../../features/my_trips/views/journey_details_screen.dart';
 import '../../features/my_trips/views/journey_editor_screen.dart';
 import '../../features/my_trips/views/my_trips_screen.dart';
+import '../../features/official_tours/views/tour_catalog_screen.dart';
+import '../../features/official_tours/views/tour_package_details_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
 import '../../shared/navigation/app_shell.dart';
 
@@ -21,7 +23,24 @@ final appRouter = GoRouter(
       branches: [
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const HomeScreen(),
+              routes: [
+                GoRoute(
+                  path: 'tours',
+                  builder: (context, state) => const TourCatalogScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':packageId',
+                      builder: (context, state) => TourPackageDetailsScreen(
+                        packageId: state.pathParameters['packageId']!,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
         StatefulShellBranch(

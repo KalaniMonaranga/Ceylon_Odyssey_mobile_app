@@ -204,6 +204,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(height: AppSpacing.small),
                         ],
                         const SizedBox(height: AppSpacing.medium),
+                        _OfficialToursShortcut(
+                          onTap: () => context.push('/tours'),
+                        ),
+                        const SizedBox(height: AppSpacing.medium),
                         _JourneyPlanningCard(
                           onPlan: () => context.go('/trips'),
                         ),
@@ -372,4 +376,51 @@ class _JourneyPlanningCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OfficialToursShortcut extends StatelessWidget {
+  const _OfficialToursShortcut({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.medium),
+      child: Row(
+        children: [
+          Icon(
+            Icons.explore_outlined,
+            color: Theme.of(context).colorScheme.secondary,
+            size: 28,
+          ),
+          const SizedBox(width: AppSpacing.medium),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Official tour packages',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppSpacing.xSmall),
+                Text(
+                  'Browse company-published itineraries and sample pricing.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.small),
+          IconButton.filledTonal(
+            tooltip: 'Browse official tour packages',
+            onPressed: onTap,
+            icon: const Icon(Icons.arrow_forward),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -87,11 +87,6 @@ class TourPackage {
       );
     }
     if (status == TourPackageStatus.published) {
-      if (pricing == null) {
-        throw const TourValidationException(
-          'A published package needs sample pricing.',
-        );
-      }
       if (publishedAt == null) {
         throw const TourValidationException(
           'A published package needs a publication timestamp.',
