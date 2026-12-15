@@ -38,6 +38,7 @@ class LocalTourPackageRepository implements TourPackageRepository {
       _packages.where(
         (package) =>
             package.status == TourPackageStatus.published &&
+            package.archiveStatus != TourArchiveStatus.archived &&
             effectiveFilters.matches(package),
       ),
     );
@@ -47,7 +48,8 @@ class LocalTourPackageRepository implements TourPackageRepository {
   Future<TourPackage?> getPublishedPackage(String packageId) async {
     for (final package in _packages) {
       if (package.id == packageId &&
-          package.status == TourPackageStatus.published) {
+          package.status == TourPackageStatus.published &&
+          package.archiveStatus != TourArchiveStatus.archived) {
         return package;
       }
     }

@@ -177,7 +177,7 @@ void main() {
   test('rejects unsupported schema and malformed coordinate/date values', () {
     final valid = _package(durationDays: 3).toJson();
     expect(
-      () => TourPackage.fromJson({...valid, 'schemaVersion': 2}),
+      () => TourPackage.fromJson({...valid, 'schemaVersion': 3}),
       throwsFormatException,
     );
     expect(
@@ -194,6 +194,169 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('round trips v2 provenance and optional package context', () {
+    final source = _package(durationDays: 2);
+    final json = source.toJson();
+    expect(json['schemaVersion'], 2);
+    final restored = TourPackage.fromJson(json);
+    expect(restored.contentProvenance, TourContentProvenance.illustrativeDemo);
+    expect(restored.archiveStatus, TourArchiveStatus.active);
+    expect(restored.whatsAppEnquiryContext, isNull);
+    expect(
+      restored.pricing?.provenance,
+      TourPriceProvenance.illustrativeSample,
+    );
+  });
+
+  test(
+    'reads the existing v1 schema without losing USD-cent compatibility',
+    () {
+      final legacy = _package(durationDays: 2).toJson()
+        ..['schemaVersion'] = 1
+        ..remove('contentProvenance')
+        ..remove('archiveStatus')
+        ..remove('whatsAppEnquiryContext');
+      final restored = TourPackage.fromJson(legacy);
+      expect(restored.durationDays, 2);
+      expect(restored.pricing!.samplePricePerTravellerCents, 123456);
+      expect(
+        restored.contentProvenance,
+        TourContentProvenance.illustrativeDemo,
+      );
+    },
+  );
+
+  test('validates converted and company-approved LKR provenance', () {
+    final converted = TourLkrPricing(
+      amountMinorUnits: 3250000,
+      basis: TourLkrPriceBasis.convertedFromUsd,
+      sourceUsdCents: 10000,
+      exchangeRateLkrPerUsdScaled: 32500,
+      exchangeRateScale: 100,
+      rateDate: DateTime.utc(2026, 1, 1),
+      roundingBasis: TourPriceRoundingBasis.halfUp,
+    );
+    expect(converted.convertedAmountMinorUnits(), 3250000);
+    final restoredPricing = TourPricing.fromJson(
+      TourPricing(
+        samplePricePerTravellerCents: 10000,
+        provenance: TourPriceProvenance.illustrativeSample,
+        lkrPricing: converted,
+      ).toJson(),
+    );
+    expect(restoredPricing.lkrPricing?.amountMinorUnits, 3250000);
+    expect(
+      restoredPricing.lkrPricing?.basis,
+      TourLkrPriceBasis.convertedFromUsd,
+    );
+
+    const approved = TourLkrPricing(
+      amountMinorUnits: 500000,
+      basis: TourLkrPriceBasis.companyApproved,
+      approvalSource: 'Company price list reference',
+    );
+    approved.validate();
+    expect(
+      () => const TourPricing(
+        samplePricePerTravellerCents: 100,
+        provenance: TourPriceProvenance.companyApproved,
+      ).validate(),
+      throwsA(isA<TourValidationException>()),
+    );
+    final halfUnit = TourLkrPricing(
+      amountMinorUnits: 2,
+      basis: TourLkrPriceBasis.convertedFromUsd,
+      sourceUsdCents: 1,
+      exchangeRateLkrPerUsdScaled: 150,
+      exchangeRateScale: 100,
+      rateDate: DateTime.utc(2026, 1, 1),
+      roundingBasis: TourPriceRoundingBasis.halfUp,
+    );
+    expect(halfUnit.convertedAmountMinorUnits(), 2);
+    final roundDown = TourLkrPricing(
+      amountMinorUnits: 1,
+      basis: TourLkrPriceBasis.convertedFromUsd,
+      sourceUsdCents: 1,
+      exchangeRateLkrPerUsdScaled: 150,
+      exchangeRateScale: 100,
+      rateDate: DateTime.utc(2026, 1, 1),
+      roundingBasis: TourPriceRoundingBasis.down,
+    );
+    expect(roundDown.convertedAmountMinorUnits(), 1);
+    final roundUp = TourLkrPricing(
+      amountMinorUnits: 2,
+      basis: TourLkrPriceBasis.convertedFromUsd,
+      sourceUsdCents: 1,
+      exchangeRateLkrPerUsdScaled: 150,
+      exchangeRateScale: 100,
+      rateDate: DateTime.utc(2026, 1, 1),
+      roundingBasis: TourPriceRoundingBasis.up,
+    );
+    expect(roundUp.convertedAmountMinorUnits(), 2);
+    expect(
+      () => TourLkrPricing(
+        amountMinorUnits: 500001,
+        basis: TourLkrPriceBasis.convertedFromUsd,
+        sourceUsdCents: 10000,
+        exchangeRateLkrPerUsdScaled: 32500,
+        exchangeRateScale: 100,
+        rateDate: DateTime.utc(2026, 1, 1),
+        roundingBasis: TourPriceRoundingBasis.halfUp,
+      ).validate(packageUsdCents: 10000),
+      throwsA(isA<TourValidationException>()),
+    );
+    expect(
+      () => const TourLkrPricing(
+        amountMinorUnits: 10,
+        basis: TourLkrPriceBasis.companyApproved,
+      ).validate(),
+      throwsA(isA<TourValidationException>()),
+    );
+    expect(
+      () => TourLkrPricing.fromJson({
+        'currencyCode': 'USD',
+        'amountMinorUnits': 100,
+        'basis': 'illustrativeSample',
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'allows absent optional price, coordinates, images and accommodation',
+    () {
+      final package = TourPackage.fromJson(
+        TourPackage(
+          id: 'optional-data',
+          title: 'Optional values test',
+          days: [
+            TourDay(
+              dayNumber: 1,
+              stops: const [
+                TourStop(
+                  id: 'visit',
+                  sequence: 1,
+                  type: TourStopType.activity,
+                  title: 'Activity',
+                ),
+              ],
+            ),
+          ],
+          nights: 0,
+          categoryIds: const ['test'],
+          version: 1,
+          status: TourPackageStatus.draft,
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ).toJson(),
+      );
+      expect(package.pricing, isNull);
+      expect(package.days.single.overnightAccommodation, isNull);
+      expect(package.days.single.stops.single.coordinates, isNull);
+      expect(package.days.single.stops.single.imageReference, isNull);
+    },
+  );
 
   test('validates duration and budget filter ranges', () {
     expect(

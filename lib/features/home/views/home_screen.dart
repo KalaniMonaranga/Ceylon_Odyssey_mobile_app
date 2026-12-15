@@ -8,6 +8,10 @@ import '../../favourites/widgets/favourite_action_feedback.dart';
 import '../../../shared/widgets/app_state_views.dart';
 import '../../destinations/models/destination.dart';
 import '../../destinations/widgets/destination_card.dart';
+import '../../destinations/viewmodels/destination_catalog_provider.dart';
+import '../../official_tours/models/tour_package.dart';
+import '../../official_tours/viewmodels/tour_package_providers.dart';
+import '../../official_tours/widgets/tour_package_card.dart';
 import '../viewmodels/home_view_model.dart';
 import '../widgets/explore_category_card.dart';
 import '../widgets/featured_destination_card.dart';
@@ -36,6 +40,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final favourites = ref.watch(favouritesViewModelProvider);
     final favouriteIds = favourites.asData?.value ?? const <String>{};
     final viewModel = ref.read(homeViewModelProvider.notifier);
+    final tourPackages = ref.watch(publishedTourPackagesProvider);
     final destinations = viewModel.visibleDestinations;
     final colors = Theme.of(context).colorScheme;
 
@@ -73,11 +78,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         const SizedBox(height: AppSpacing.small),
                         Text(
-                          'A little inspiration for wherever the road takes you.',
+                          'Ready-made Sri Lankan tours, with room to make the journey your own.',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: AppSpacing.large),
+                        HomeSectionTitle(
+                          title: 'Explore Our Tour Packages',
+                          actionLabel: 'See all packages',
+                          onAction: () => context.push('/tours'),
+                        ),
+                        const SizedBox(height: AppSpacing.xSmall),
+                        Text(
+                          'Browse complete itineraries and find a tour that suits your trip. Illustrative demos are clearly marked; prices are on request when not listed.',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: AppSpacing.medium),
+                        _HomeTourPackages(packages: tourPackages),
+                        const SizedBox(height: AppSpacing.medium),
+                        _TailorMadeShortcut(
+                          onTap: () => context.push('/tailor-made-request'),
+                        ),
+                        const SizedBox(height: AppSpacing.xLarge),
+                        HomeSectionTitle(
+                          title: 'Explore destinations',
+                          actionLabel: 'See all',
+                          onAction: () => _openExplore(
+                            context,
+                            state.searchQuery,
+                            category: state.selectedCategory,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.small),
                         _DestinationSearchField(
                           controller: _searchController,
                           onChanged: viewModel.updateSearchQuery,
@@ -203,10 +236,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           const SizedBox(height: AppSpacing.small),
                         ],
-                        const SizedBox(height: AppSpacing.medium),
-                        _OfficialToursShortcut(
-                          onTap: () => context.push('/tours'),
-                        ),
                         const SizedBox(height: AppSpacing.medium),
                         _JourneyPlanningCard(
                           onPlan: () => context.go('/trips'),
@@ -378,8 +407,86 @@ class _JourneyPlanningCard extends StatelessWidget {
   }
 }
 
-class _OfficialToursShortcut extends StatelessWidget {
-  const _OfficialToursShortcut({required this.onTap});
+class _HomeTourPackages extends ConsumerWidget {
+  const _HomeTourPackages({required this.packages});
+
+  final AsyncValue<List<TourPackage>> packages;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final destinations = ref.watch(destinationRepositoryProvider);
+    return packages.when(
+      loading: () => SizedBox(
+        height: 180,
+        child: Card(
+          child: Center(
+            child: Text(
+              'Loading ready-made tour packages…',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ),
+      ),
+      error: (error, stackTrace) => SizedBox(
+        height: 220,
+        child: AppErrorState(
+          title: 'Tour packages could not be loaded',
+          message: 'Please try again. Your saved journeys are unaffected.',
+          onRetry: () => ref.invalidate(publishedTourPackagesProvider),
+        ),
+      ),
+      data: (items) {
+        final available = items
+            .where(
+              (package) =>
+                  package.status == TourPackageStatus.published &&
+                  package.archiveStatus != TourArchiveStatus.archived,
+            )
+            .toList(growable: false);
+        if (available.isEmpty) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.large),
+              child: Row(
+                children: [
+                  const Icon(Icons.travel_explore_outlined),
+                  const SizedBox(width: AppSpacing.medium),
+                  Expanded(
+                    child: Text(
+                      'New ready-made tours are being prepared. Browse destinations or create a tailor-made enquiry draft.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final carouselHeight = 460.0 * (textScale < 1 ? 1.0 : textScale);
+        return SizedBox(
+          height: carouselHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: available.length,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: AppSpacing.medium),
+            itemBuilder: (context, index) => SizedBox(
+              width: 300,
+              child: TourPackageCard(
+                package: available[index],
+                destinations: destinations,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TailorMadeShortcut extends StatelessWidget {
+  const _TailorMadeShortcut({required this.onTap});
 
   final VoidCallback onTap;
 
@@ -390,9 +497,8 @@ class _OfficialToursShortcut extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.explore_outlined,
+            Icons.edit_calendar_outlined,
             color: Theme.of(context).colorScheme.secondary,
-            size: 28,
           ),
           const SizedBox(width: AppSpacing.medium),
           Expanded(
@@ -400,12 +506,11 @@ class _OfficialToursShortcut extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Official tour packages',
+                  'Looking for something different?',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: AppSpacing.xSmall),
                 Text(
-                  'Browse company-published itineraries and sample pricing.',
+                  'Create a tailor-made holiday enquiry draft.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -414,10 +519,9 @@ class _OfficialToursShortcut extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.small),
-          IconButton.filledTonal(
-            tooltip: 'Browse official tour packages',
+          FilledButton.tonal(
             onPressed: onTap,
-            icon: const Icon(Icons.arrow_forward),
+            child: const Text('Plan a trip'),
           ),
         ],
       ),

@@ -14,6 +14,8 @@ class TourStop {
     this.destinationId,
     this.coordinates,
     this.time,
+    this.imageReference,
+    this.externalMapUrl,
   });
 
   final String id;
@@ -28,6 +30,10 @@ class TourStop {
   final String? destinationId;
   final GeoCoordinates? coordinates;
   final String? time;
+
+  /// Asset, storage object or remote media reference; may be absent.
+  final String? imageReference;
+  final String? externalMapUrl;
 
   void validate() {
     if (id.trim().isEmpty) {
@@ -52,6 +58,7 @@ class TourStop {
         'Use a valid 24-hour time, such as 09:30.',
       );
     }
+    validateOptionalHttpUrl(externalMapUrl, 'externalMapUrl');
   }
 
   Map<String, Object?> toJson() => {
@@ -63,6 +70,8 @@ class TourStop {
     if (destinationId != null) 'destinationId': destinationId,
     if (coordinates != null) 'coordinates': coordinates!.toJson(),
     if (time != null) 'time': time,
+    if (imageReference != null) 'imageReference': imageReference,
+    if (externalMapUrl != null) 'externalMapUrl': externalMapUrl,
   };
 
   factory TourStop.fromJson(Map<String, Object?> json) {
@@ -75,6 +84,8 @@ class TourStop {
       destinationId: nullableTourString(json, 'destinationId'),
       coordinates: optionalTourCoordinates(json['coordinates']),
       time: nullableTourString(json, 'time'),
+      imageReference: nullableTourString(json, 'imageReference'),
+      externalMapUrl: nullableTourString(json, 'externalMapUrl'),
     );
     stop.validate();
     return stop;

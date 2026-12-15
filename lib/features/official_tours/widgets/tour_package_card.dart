@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../destinations/data/destination_repository.dart';
 import '../models/tour_package.dart';
+import '../models/tour_pricing.dart';
 import 'tour_package_artwork.dart';
 
 class TourPackageCard extends StatelessWidget {
@@ -51,6 +52,12 @@ class TourPackageCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (package.contentLabel case final label?)
+                Positioned(
+                  left: AppSpacing.medium,
+                  top: AppSpacing.medium,
+                  child: TourContentLabel(label: label),
+                ),
             ],
           ),
           Padding(
@@ -73,6 +80,17 @@ class TourPackageCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (package.categoryIds.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xSmall),
+                  Text(
+                    'Categories · ${package.categoryIds.take(2).map((id) => id.replaceAll('-', ' ')).join(' · ')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
+                  ),
+                ],
                 if (package.destinationIds.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.small),
                   Text(
@@ -86,13 +104,22 @@ class TourPackageCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (package.pricing != null) ...[
+                ...[
                   const SizedBox(height: AppSpacing.medium),
                   Text(
-                    'Sample price · ${formatUsdCents(package.pricing!.samplePricePerTravellerCents)} / traveller',
+                    package.pricing == null
+                        ? 'Price on request'
+                        : '${package.pricing!.provenance == TourPriceProvenance.illustrativeSample ? 'Sample ' : ''}${formatUsdCents(package.pricing!.samplePricePerTravellerCents)} / traveller',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                     ),
+                  ),
+                ],
+                if (package.pricing?.lkrPricing case final lkr?) ...[
+                  const SizedBox(height: AppSpacing.xSmall),
+                  Text(
+                    'LKR ${formatLkrMinorUnits(lkr.amountMinorUnits)} / traveller',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ],
@@ -104,5 +131,45 @@ class TourPackageCard extends StatelessWidget {
   );
 }
 
+class TourContentLabel extends StatelessWidget {
+  const TourContentLabel({required this.label, super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.tertiaryContainer,
+      borderRadius: BorderRadius.circular(AppRadii.medium),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline,
+            size: 18,
+            color: Theme.of(context).colorScheme.onTertiaryContainer,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onTertiaryContainer,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 String formatUsdCents(int cents) =>
     'USD ${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
+
+String formatLkrMinorUnits(int minorUnits) =>
+    '${minorUnits ~/ 100}.${(minorUnits % 100).toString().padLeft(2, '0')}';

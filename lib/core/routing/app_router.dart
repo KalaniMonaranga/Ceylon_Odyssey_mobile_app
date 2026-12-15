@@ -12,6 +12,7 @@ import '../../features/my_trips/views/my_trips_screen.dart';
 import '../../features/official_tours/views/tour_catalog_screen.dart';
 import '../../features/official_tours/views/tour_package_details_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
+import '../../features/tailor_made_tours/views/tailor_made_request_screen.dart';
 import '../../shared/navigation/app_shell.dart';
 
 final appRouter = GoRouter(
@@ -27,6 +28,10 @@ final appRouter = GoRouter(
               path: '/',
               builder: (context, state) => const HomeScreen(),
               routes: [
+                GoRoute(
+                  path: 'tailor-made-request',
+                  builder: (context, state) => const TailorMadeRequestScreen(),
+                ),
                 GoRoute(
                   path: 'tours',
                   builder: (context, state) => const TourCatalogScreen(),

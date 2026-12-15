@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "327127134711",
+    "project_id": "ceylon-odyssey-mobile-app",
+    "storage_bucket": "ceylon-odyssey-mobile-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:327127134711:android:dafe844c5e03b6a241fef2",
+        "android_client_info": {
+          "package_name": "com.example.ceylon_odyssey"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVOwCCzMJ4UDQh3OtZOpXTgp7lLw7Ahgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

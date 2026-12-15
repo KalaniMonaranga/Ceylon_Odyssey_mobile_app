@@ -59,7 +59,11 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
         ),
         data: (items) {
           final published = items
-              .where((package) => package.status == TourPackageStatus.published)
+              .where(
+                (package) =>
+                    package.status == TourPackageStatus.published &&
+                    package.archiveStatus != TourArchiveStatus.archived,
+              )
               .toList(growable: false);
           if (published.isEmpty) {
             return AppEmptyState(
@@ -121,6 +125,8 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                   : constraints.maxWidth >= 620
                   ? 2
                   : 1;
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final cardExtent = 460.0 * (textScale < 1 ? 1.0 : textScale);
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1100),
@@ -135,7 +141,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                             AppSpacing.small,
                           ),
                           child: Text(
-                            'Browse company-published itineraries. Sample prices, when shown, are per traveller and subject to review.',
+                            'Explore ready-made Sri Lankan itineraries. Demonstration packages are marked clearly; any displayed sample prices are per traveller and subject to review.',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: Theme.of(context)
@@ -197,7 +203,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
                                   crossAxisCount: columns,
                                   crossAxisSpacing: AppSpacing.medium,
                                   mainAxisSpacing: AppSpacing.medium,
-                                  mainAxisExtent: 410,
+                                  mainAxisExtent: cardExtent,
                                 ),
                             itemBuilder: (context, index) => TourPackageCard(
                               package: visiblePackages[index],

@@ -77,6 +77,19 @@ void main() {
     expect(await repository.getPublishedPackage('missing'), isNull);
   });
 
+  test(
+    'archived packages remain hidden from published catalogue reads',
+    () async {
+      final archived = _package(
+        id: 'archived',
+        archiveStatus: TourArchiveStatus.archived,
+      );
+      final repository = LocalTourPackageRepository(packages: [archived]);
+      expect(await repository.listPublishedPackages(), isEmpty);
+      expect(await repository.getPublishedPackage('archived'), isNull);
+    },
+  );
+
   test('rejects duplicate stable IDs in local catalogue', () {
     final first = _package(id: 'same');
     final second = _package(id: 'same');
@@ -94,6 +107,7 @@ TourPackage _package({
   List<String> categories = const ['culture'],
   String destinationId = 'ella',
   TourPackageStatus status = TourPackageStatus.published,
+  TourArchiveStatus archiveStatus = TourArchiveStatus.active,
 }) {
   final timestamp = DateTime.utc(2029, 1, 1);
   return TourPackage(
@@ -121,6 +135,7 @@ TourPackage _package({
     pricing: TourPricing(samplePricePerTravellerCents: priceCents),
     version: 1,
     status: status,
+    archiveStatus: archiveStatus,
     createdAt: timestamp,
     updatedAt: timestamp,
     publishedAt: status == TourPackageStatus.published ? timestamp : null,

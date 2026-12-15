@@ -5,6 +5,10 @@ import 'tour_pricing.dart';
 
 enum TourPackageStatus { draft, published, unpublished }
 
+enum TourContentProvenance { illustrativeDemo, companyApproved }
+
+enum TourArchiveStatus { active, archived }
+
 /// Company-owned package catalogue data, separate from customer journeys.
 class TourPackage {
   TourPackage({
@@ -22,6 +26,9 @@ class TourPackage {
     this.pricing,
     Iterable<TourDeparture> departures = const [],
     this.publishedAt,
+    this.contentProvenance = TourContentProvenance.illustrativeDemo,
+    this.archiveStatus = TourArchiveStatus.active,
+    this.whatsAppEnquiryContext,
   }) : days = immutableList(days),
        categoryIds = immutableList(categoryIds),
        departures = immutableList(departures);
@@ -46,6 +53,14 @@ class TourPackage {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? publishedAt;
+  final TourContentProvenance contentProvenance;
+  final TourArchiveStatus archiveStatus;
+  final String? whatsAppEnquiryContext;
+
+  String? get contentLabel =>
+      contentProvenance == TourContentProvenance.illustrativeDemo
+      ? 'Illustrative demo only'
+      : null;
 
   int get durationDays => days.length;
 
@@ -94,6 +109,19 @@ class TourPackage {
       }
     }
     pricing?.validate();
+    if (whatsAppEnquiryContext != null &&
+        whatsAppEnquiryContext!.trim().isEmpty) {
+      throw const TourValidationException(
+        'WhatsApp enquiry context must be omitted or contain text.',
+      );
+    }
+    if (contentProvenance == TourContentProvenance.illustrativeDemo &&
+        pricing != null &&
+        pricing!.provenance != TourPriceProvenance.illustrativeSample) {
+      throw const TourValidationException(
+        'Illustrative packages can only contain illustrative sample pricing.',
+      );
+    }
 
     final dayNumbers = <int>{};
     final stopIds = <String>{};
@@ -124,7 +152,7 @@ class TourPackage {
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': 1,
+    'schemaVersion': 2,
     'id': id,
     'title': title,
     'summary': summary,
@@ -140,10 +168,15 @@ class TourPackage {
     'updatedAt': updatedAt.toUtc().toIso8601String(),
     if (publishedAt != null)
       'publishedAt': publishedAt!.toUtc().toIso8601String(),
+    'contentProvenance': contentProvenance.name,
+    'archiveStatus': archiveStatus.name,
+    if (whatsAppEnquiryContext != null)
+      'whatsAppEnquiryContext': whatsAppEnquiryContext,
   };
 
   factory TourPackage.fromJson(Map<String, Object?> json) {
-    if (json['schemaVersion'] != 1) {
+    final schemaVersion = json['schemaVersion'];
+    if (schemaVersion != 1 && schemaVersion != 2) {
       throw FormatException(
         'Unsupported tour package schema version: ${json['schemaVersion']}.',
       );
@@ -188,6 +221,24 @@ class TourPackage {
       publishedAt: json['publishedAt'] == null
           ? null
           : tourTimestamp(json, 'publishedAt'),
+      contentProvenance: schemaVersion == 1 || json['contentProvenance'] == null
+          ? TourContentProvenance.illustrativeDemo
+          : tourEnumByName(
+              TourContentProvenance.values,
+              json['contentProvenance'],
+              'contentProvenance',
+            ),
+      archiveStatus: json['archiveStatus'] == null
+          ? TourArchiveStatus.active
+          : tourEnumByName(
+              TourArchiveStatus.values,
+              json['archiveStatus'],
+              'archiveStatus',
+            ),
+      whatsAppEnquiryContext: nullableTourString(
+        json,
+        'whatsAppEnquiryContext',
+      ),
     );
     package.validate();
     return package;

@@ -8,6 +8,7 @@ import 'package:ceylon_odyssey/core/theme/theme_preference_view_model.dart';
 import 'package:ceylon_odyssey/features/favourites/data/favourites_repository.dart';
 import 'package:ceylon_odyssey/features/favourites/viewmodels/favourites_view_model.dart';
 import 'package:ceylon_odyssey/features/official_tours/data/tour_package_repository.dart';
+import 'package:ceylon_odyssey/features/official_tours/data/illustrative_tour_fixtures.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_accommodation.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_day.dart';
 import 'package:ceylon_odyssey/features/official_tours/models/tour_estimator.dart';
@@ -26,6 +27,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets(
+    'illustrative package provenance is visible in cards and details',
+    (tester) async {
+      final package = IllustrativeTourFixtures.packages.first;
+      await _mount(tester, _FixtureTourRepository([package]));
+      await _openCatalog(tester);
+      expect(find.text(package.contentLabel!), findsOneWidget);
+      await _tapVisible(tester, find.text(package.title));
+      await tester.pumpAndSettle();
+      expect(find.text(package.contentLabel!), findsOneWidget);
+    },
+  );
+
   testWidgets('empty catalogue is intentional and reachable from Home', (
     tester,
   ) async {
@@ -33,7 +47,7 @@ void main() {
     expect(find.text('Find your island story.'), findsOneWidget);
     expect(find.text('Home'), findsWidgets);
     expect(find.text('My Trips'), findsWidgets);
-    final toursShortcut = find.byTooltip('Browse official tour packages');
+    final toursShortcut = find.text('See all packages');
     await tester.ensureVisible(toursShortcut);
     await tester.tap(toursShortcut);
     await tester.pumpAndSettle();
@@ -47,7 +61,7 @@ void main() {
   testWidgets('catalogue loading and error states are shown', (tester) async {
     final completer = Completer<List<TourPackage>>();
     await _mount(tester, _FixtureTourRepository.fromFuture(completer.future));
-    final toursShortcut = find.byTooltip('Browse official tour packages');
+    final toursShortcut = find.text('See all packages');
     await tester.ensureVisible(toursShortcut);
     await tester.tap(toursShortcut);
     await tester.pump();
@@ -78,12 +92,21 @@ void main() {
         status: TourPackageStatus.unpublished,
         pricing: null,
       );
+      final archived = _package(
+        id: 'archived-package',
+        title: 'Archived test itinerary',
+        archiveStatus: TourArchiveStatus.archived,
+      );
       // This fake deliberately returns both statuses to verify the screen guard.
-      await _mount(tester, _FixtureTourRepository([published, draft]));
+      await _mount(
+        tester,
+        _FixtureTourRepository([published, draft, archived]),
+      );
       await _openCatalog(tester);
 
       expect(find.text('Published test itinerary'), findsOneWidget);
       expect(find.text('Unpublished test itinerary'), findsNothing);
+      expect(find.text('Archived test itinerary'), findsNothing);
       expect(find.textContaining('3 days'), findsOneWidget);
       expect(find.textContaining('USD 123.45'), findsOneWidget);
     },
@@ -605,7 +628,7 @@ Future<void> _mount(
 }
 
 Future<void> _openCatalog(WidgetTester tester) async {
-  final toursShortcut = find.byTooltip('Browse official tour packages');
+  final toursShortcut = find.text('See all packages');
   await tester.ensureVisible(toursShortcut);
   await tester.tap(toursShortcut);
   await tester.pumpAndSettle();
@@ -643,6 +666,7 @@ TourPackage _package({
   String? title,
   int duration = 3,
   TourPackageStatus status = TourPackageStatus.published,
+  TourArchiveStatus archiveStatus = TourArchiveStatus.active,
   TourPricing? pricing = const TourPricing(samplePricePerTravellerCents: 25000),
   List<String> categoryIds = const ['test-category'],
   List<TourStop> firstDayStops = const [],
@@ -668,6 +692,7 @@ TourPackage _package({
     pricing: pricing,
     version: 1,
     status: status,
+    archiveStatus: archiveStatus,
     createdAt: timestamp,
     updatedAt: timestamp,
     publishedAt: status == TourPackageStatus.published ? timestamp : null,

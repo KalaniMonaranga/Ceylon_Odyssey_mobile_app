@@ -11,6 +11,7 @@ import '../../../core/models/geo_coordinates.dart';
 import '../models/tour_accommodation.dart';
 import '../models/tour_day.dart';
 import '../models/tour_package.dart';
+import '../models/tour_pricing.dart';
 import '../models/tour_stop.dart';
 import '../viewmodels/tour_package_providers.dart';
 import '../widgets/tour_package_artwork.dart';
@@ -37,7 +38,9 @@ class TourPackageDetailsScreen extends ConsumerWidget {
               ref.invalidate(publishedTourPackageProvider(packageId)),
         ),
         data: (item) {
-          if (item == null || item.status != TourPackageStatus.published) {
+          if (item == null ||
+              item.status != TourPackageStatus.published ||
+              item.archiveStatus == TourArchiveStatus.archived) {
             return AppEmptyState(
               title: 'Tour package unavailable',
               message: 'This package is not currently published in the customer catalogue.',
@@ -57,13 +60,23 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                     AppSpacing.xLarge,
                   ),
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.large),
-                      child: TourPackageArtwork(
-                        package: item,
-                        destinations: destinations,
-                        height: constraints.maxWidth < 520 ? 210 : 320,
-                      ),
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadii.large),
+                          child: TourPackageArtwork(
+                            package: item,
+                            destinations: destinations,
+                            height: constraints.maxWidth < 520 ? 210 : 320,
+                          ),
+                        ),
+                        if (item.contentLabel case final label?)
+                          Positioned(
+                            left: AppSpacing.medium,
+                            top: AppSpacing.medium,
+                            child: TourContentLabel(label: label),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.large),
                     Text(
@@ -120,7 +133,13 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                     _SectionHeading(title: 'Day-by-day itinerary'),
                     const SizedBox(height: AppSpacing.medium),
                     for (final day in item.days) ...[
-                      _TourDayCard(day: day, destinations: destinations),
+                      _TourDayCard(
+                        day: day,
+                        destinations: destinations,
+                        illustrative:
+                            item.contentProvenance ==
+                            TourContentProvenance.illustrativeDemo,
+                      ),
                       const SizedBox(height: AppSpacing.medium),
                     ],
                   ],
@@ -273,10 +292,15 @@ class _TourPlanningCardState extends State<_TourPlanningCard> {
 }
 
 class _TourDayCard extends StatelessWidget {
-  const _TourDayCard({required this.day, required this.destinations});
+  const _TourDayCard({
+    required this.day,
+    required this.destinations,
+    required this.illustrative,
+  });
 
   final TourDay day;
   final DestinationRepository destinations;
+  final bool illustrative;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -313,7 +337,10 @@ class _TourDayCard extends StatelessWidget {
           ],
           if (day.overnightAccommodation != null) ...[
             const SizedBox(height: AppSpacing.small),
-            _AccommodationCard(accommodation: day.overnightAccommodation!),
+            _AccommodationCard(
+              accommodation: day.overnightAccommodation!,
+              illustrative: illustrative,
+            ),
           ],
         ],
       ),
@@ -391,9 +418,13 @@ class _TourStopTile extends StatelessWidget {
 }
 
 class _AccommodationCard extends StatelessWidget {
-  const _AccommodationCard({required this.accommodation});
+  const _AccommodationCard({
+    required this.accommodation,
+    required this.illustrative,
+  });
 
   final TourAccommodation accommodation;
+  final bool illustrative;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -420,7 +451,9 @@ class _AccommodationCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xSmall),
           Text(
-            'Planned overnight accommodation · Not a confirmed reservation',
+            illustrative
+                ? 'Illustrative accommodation · Not a confirmed reservation'
+                : 'Accommodation information only · Not a confirmed reservation',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           if (accommodation.address.isNotEmpty) ...[
@@ -451,7 +484,10 @@ class _PricingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sample price per traveller',
+            package.pricing!.provenance ==
+                    TourPriceProvenance.illustrativeSample
+                ? 'Illustrative USD sample per traveller'
+                : 'Company-approved USD price per traveller',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xSmall),
@@ -459,6 +495,21 @@ class _PricingCard extends StatelessWidget {
             formatUsdCents(package.pricing!.samplePricePerTravellerCents),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
+          if (package.pricing!.lkrPricing case final lkr?) ...[
+            const SizedBox(height: AppSpacing.xSmall),
+            Text(
+              'LKR ${formatLkrMinorUnits(lkr.amountMinorUnits)} per traveller',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(switch (lkr.basis) {
+              TourLkrPriceBasis.illustrativeSample =>
+                'Illustrative LKR sample only.',
+              TourLkrPriceBasis.companyApproved =>
+                'Company-approved basis: ${lkr.approvalSource}',
+              TourLkrPriceBasis.convertedFromUsd =>
+                'Converted using the recorded rate dated ${MaterialLocalizations.of(context).formatMediumDate(lkr.rateDate!)}.',
+            }, style: Theme.of(context).textTheme.bodySmall),
+          ],
           const SizedBox(height: AppSpacing.xSmall),
           Text(
             'This is an estimate for guidance. Final pricing and availability require company review.',

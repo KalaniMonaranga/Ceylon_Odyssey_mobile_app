@@ -94,6 +94,16 @@ void validateOptionalCoordinates(GeoCoordinates? coordinates) {
   }
 }
 
+void validateOptionalHttpUrl(String? value, String label) {
+  if (value == null) return;
+  final uri = Uri.tryParse(value);
+  if (uri == null ||
+      !(uri.scheme == 'https' || uri.scheme == 'http') ||
+      uri.host.isEmpty) {
+    throw TourValidationException('$label must be an absolute HTTP(S) URL.');
+  }
+}
+
 class TourValidationException implements Exception {
   const TourValidationException(this.message);
 
