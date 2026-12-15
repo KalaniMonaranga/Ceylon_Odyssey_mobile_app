@@ -1,3 +1,4 @@
+import '../../official_tours/widgets/catalogue_notice.dart';
 import '../../../core/holiday.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -30,6 +31,7 @@ class TourPackageDetailsScreen extends ConsumerWidget {
     final package = ref.watch(publishedTourPackageProvider(packageId));
     final destinations = ref.watch(destinationRepositoryProvider);
     return Scaffold(
+      bottomNavigationBar: const CatalogueNotice(),
       appBar: AppBar(
         actions: [SaveTour(packageId), const CurrencyMenu()],
         title: const Text('Tour details'),
@@ -40,8 +42,7 @@ class TourPackageDetailsScreen extends ConsumerWidget {
         error: (error, stackTrace) => AppErrorState(
           title: 'Tour details could not be loaded',
           message: 'Please try again.',
-          onRetry: () =>
-              ref.invalidate(publishedTourPackageProvider(packageId)),
+          onRetry: () => ref.invalidate(catalogueProvider),
         ),
         data: (item) {
           if (item == null ||
@@ -124,12 +125,12 @@ class TourPackageDetailsScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.large),
                       _PricingCard(package: item),
                     ],
-                    if (item.description.isNotEmpty) ...[
+                    if (item.overview.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.large),
                       _SectionHeading(title: 'About this tour'),
                       const SizedBox(height: AppSpacing.small),
                       Text(
-                        item.description,
+                        item.overview,
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     ],

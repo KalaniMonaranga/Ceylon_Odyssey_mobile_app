@@ -1,3 +1,5 @@
+import '../../official_tours/widgets/catalogue_notice.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ class HomeScreen extends ConsumerWidget {
     final destinations = ref.watch(destinationRepositoryProvider);
     final tours = ref.watch(publishedTourPackagesProvider);
     return Scaffold(
+      bottomNavigationBar: const CatalogueNotice(),
       appBar: AppBar(
         leading: Icon(Icons.spa, color: theme.colorScheme.primary),
         titleSpacing: 0,
@@ -106,6 +109,7 @@ class HomeScreen extends ConsumerWidget {
               tours.when(
                 data: (items) => Column(
                   children: [
+                    if (items.isEmpty) const Text('No tours to display.'),
                     for (final p in items.take(2))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
@@ -118,8 +122,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 loading: () => const Text('Loading tours…'),
                 error: (_, _) => TextButton(
-                  onPressed: () =>
-                      ref.invalidate(publishedTourPackagesProvider),
+                  onPressed: () => ref.invalidate(catalogueProvider),
                   child: const Text('Reload tours'),
                 ),
               ),

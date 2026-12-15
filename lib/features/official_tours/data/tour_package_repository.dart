@@ -56,3 +56,20 @@ class LocalTourPackageRepository implements TourPackageRepository {
     return null;
   }
 }
+
+enum CatalogueOrigin { server, cache, bundled, offlineEmpty }
+
+class Catalogue {
+  const Catalogue(
+    this.items, {
+    this.origin = CatalogueOrigin.server,
+    this.invalid = 0,
+  });
+  final List<TourPackage> items;
+  final CatalogueOrigin origin;
+  final int invalid;
+}
+
+abstract interface class LiveTourRepository implements TourPackageRepository {
+  Stream<Catalogue> watchCatalogue();
+}

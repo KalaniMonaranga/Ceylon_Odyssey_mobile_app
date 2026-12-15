@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.admin == true;
+    }
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /tourPackages/{id} {
+      // Published documents are returned in full. Keep private data elsewhere.
+      function publicFields(d) {
+        let price = d.get('pricing', {});
+        return d.keys().hasOnly([
+          'id','title','summary','description','categoryIds','days','nights',
+          'coverImageReference','transportation','inclusions','exclusions',
+          'durationDays','displayOrder','pricing','exchangeRateLabel','departures',
+          'schemaVersion','version','status','archiveStatus','contentProvenance',
+          'createdAt','updatedAt','publishedAt','whatsAppEnquiryContext'
+        ]) && price is map && price.keys().hasOnly([
+          'currencyCode','samplePricePerTravellerCents','provenance','note',
+          'approvalSource','lkrPricing'
+        ]) && price.get('lkrPricing', {}).keys().hasOnly([
+          'currencyCode','amountMinorUnits','basis','approvalSource','sourceUsdCents',
+          'exchangeRateLkrPerUsdScaled','exchangeRateScale','rateDate','roundingBasis'
+        ]);
+      }
+      allow read: if (resource.data.status == 'published' &&
+                      resource.data.archiveStatus == 'active') || admin();
+      allow create, update: if admin() &&
+        publicFields(request.resource.data) &&
+        request.resource.data.id == id &&
+        request.resource.data.schemaVersion == 2 &&
+        request.resource.data.status in ['draft','published','unpublished'] &&
+        request.resource.data.archiveStatus in ['active','archived'] &&
+        request.resource.data.contentProvenance in ['illustrativeDemo','companyApproved'] &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.days is list &&
+        request.resource.data.days.size() > 0 &&
+        request.resource.data.durationDays == request.resource.data.days.size() &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp &&
+        (resource == null || request.resource.data.createdAt == resource.data.createdAt);
+      // Archive instead of deleting.
+    }
+    match /users/{uid} {
+      function valid(d) {
+        return d.keys().hasOnly(['fullName','email','countryOfResidence','nationality',
+          'phoneNumber','preferredCurrency','preferredLanguage','createdAt','updatedAt']) &&
+          d.fullName is string && d.fullName.size() >= 2 && d.fullName.size() <= 120 &&
+          d.email is string && d.email == request.auth.token.email &&
+          d.countryOfResidence is string && d.countryOfResidence.size() <= 120 &&
+          d.nationality is string && d.nationality.size() <= 120 &&
+          d.phoneNumber is string && (d.phoneNumber == '' ||
+            d.phoneNumber.matches('^[+][1-9][0-9]{6,14}$')) &&
+          d.preferredCurrency in ['USD','LKR','EUR','GBP','AUD','CAD','INR','SGD','AED','CHF'] &&
+          d.preferredLanguage is string && d.preferredLanguage.size() <= 80 &&
+          d.createdAt is timestamp && d.updatedAt == request.time;
+      }
+      allow get: if owner(uid);
+      allow create: if owner(uid) && valid(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if owner(uid) && valid(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+    match /companySettings/public {
+      allow get: if true;
+      allow create, update: if admin() &&
+        request.resource.data.keys().hasOnly(['displayName','website','publicEmail','publicPhone']) &&
+        request.resource.data.displayName is string &&
+        request.resource.data.get('website','') is string &&
+        request.resource.data.get('publicEmail','') is string &&
+        request.resource.data.get('publicPhone','') is string;
+    }
+    match /companySettings/private {
+      allow get: if admin();
+    }
+    match /tourApplications/{id} { allow read, write: if false; }
+    match /customTourRequests/{id} { allow read, write: if false; }
+    match /{path=**} { allow read, write: if false; }
+  }
+}

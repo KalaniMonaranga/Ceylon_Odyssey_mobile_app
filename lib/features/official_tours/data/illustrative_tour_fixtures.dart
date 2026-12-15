@@ -163,7 +163,7 @@ class IllustrativeTourFixtures {
   ]);
 
   static const _disclaimer =
-      'Illustrative demonstration only. Suggested hotels imply no reservation or partnership.\n\nIncluded · Private car and driver, airport transfers, twin-share rooms and breakfast.\n\nExcluded · Flights, visas, insurance, other meals, entrance fees, guides, boats, rail tickets and safari jeeps.';
+      'Illustrative demonstration only. Suggested hotels imply no reservation or partnership.';
 
   static TourPackage _package({
     required int usd,
@@ -178,8 +178,19 @@ class IllustrativeTourFixtures {
     return TourPackage(
       id: id,
       title: title,
+      coverImageReference:
+          'assets/images/${switch (id) {
+            'demo-grand-sri-lanka-discovery' => 'galle',
+            'demo-tropical-beaches-sri-lanka' => 'mirissa',
+            'demo-hill-country-escape' || 'demo-wildlife-adventure-expedition' => 'ella',
+            'demo-complete-sri-lanka-experience' => 'kandy',
+            _ => 'sigiriya',
+          }}.jpg',
       summary: summary,
       description: description,
+      transportation: 'Private car and driver, airport transfers',
+      inclusions: 'Private car and driver, airport transfers, twin-share rooms and breakfast.',
+      exclusions: 'Flights, visas, insurance, other meals, entrance fees, guides, boats, rail tickets and safari jeeps.',
       days: [
         for (var index = 0; index < days.length; index++)
           TourDay(
@@ -474,6 +485,9 @@ class IllustrativeTourFixtures {
                 ? TourStopType.destinationVisit
                 : TourStopType.activity,
             title: stops[i],
+            imageReference: _knownDestinationIds.contains(id)
+                ? "assets/images/$id.jpg"
+                : null,
             destinationId: _knownDestinationIds.contains(id) ? id : null,
             externalMapUrl:
                 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent("${stops[i]}, Sri Lanka")}',

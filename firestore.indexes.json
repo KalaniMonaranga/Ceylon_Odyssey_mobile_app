@@ -1,0 +1,20 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "tourPackages",
+      "fieldPath": "days",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "tourPackages",
+      "fieldPath": "departures",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "tourPackages",
+      "fieldPath": "description",
+      "indexes": []
+    }
+  ]
+}

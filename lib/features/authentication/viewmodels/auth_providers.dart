@@ -1,3 +1,5 @@
+import '../../../core/firestore_database.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +11,9 @@ import '../models/auth_account.dart';
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final gateway = Firebase.apps.isEmpty
       ? const UnavailableAuthGateway()
-      : FirebaseAuthGateway(FirebaseAuth.instance);
+      : FirebaseAuthGateway(
+          FirebaseAuth.instanceFor(app: ref.watch(firestoreProvider).app),
+        );
   return FirebaseAuthRepository(gateway);
 });
 

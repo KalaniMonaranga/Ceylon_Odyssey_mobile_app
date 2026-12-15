@@ -1,3 +1,4 @@
+import '../../official_tours/widgets/catalogue_notice.dart';
 import '../../../core/holiday.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
     final destinations = ref.watch(destinationRepositoryProvider);
 
     return Scaffold(
+      bottomNavigationBar: const CatalogueNotice(),
       appBar: AppBar(
         actions: const [CurrencyMenu()],
         title: const Text('Official tour packages'),
@@ -60,7 +62,7 @@ class _TourCatalogScreenState extends ConsumerState<TourCatalogScreen> {
         error: (error, stackTrace) => AppErrorState(
           title: 'Tour packages could not be loaded',
           message: 'Please try again. Your saved journeys are unaffected.',
-          onRetry: () => ref.invalidate(publishedTourPackagesProvider),
+          onRetry: () => ref.invalidate(catalogueProvider),
         ),
         data: (items) {
           final published = items

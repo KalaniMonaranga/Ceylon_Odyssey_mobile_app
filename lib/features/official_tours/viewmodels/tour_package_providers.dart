@@ -9,13 +9,21 @@ final tourPackageRepositoryProvider = Provider<TourPackageRepository>(
       LocalTourPackageRepository(packages: IllustrativeTourFixtures.packages),
 );
 
-final publishedTourPackagesProvider = FutureProvider<List<TourPackage>>(
-  (ref) => ref.watch(tourPackageRepositoryProvider).listPublishedPackages(),
+final catalogueProvider = StreamProvider<Catalogue>((ref) {
+  final repo = ref.watch(tourPackageRepositoryProvider);
+  if (repo is LiveTourRepository) {
+    return repo.watchCatalogue();
+  }
+  return Stream.fromFuture(
+    repo.listPublishedPackages().then((items) => Catalogue(items)),
+  );
+});
+final publishedTourPackagesProvider = Provider<AsyncValue<List<TourPackage>>>(
+  (ref) => ref.watch(catalogueProvider).whenData((state) => state.items),
 );
-
-final publishedTourPackageProvider =
-    FutureProvider.family<TourPackage?, String>(
-      (ref, packageId) => ref
-          .watch(tourPackageRepositoryProvider)
-          .getPublishedPackage(packageId),
+final publishedTourPackageProvider = Provider.autoDispose
+    .family<AsyncValue<TourPackage?>, String>(
+      (ref, id) => ref
+          .watch(publishedTourPackagesProvider)
+          .whenData((items) => items.where((p) => p.id == id).firstOrNull),
     );

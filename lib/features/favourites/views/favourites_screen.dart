@@ -1,3 +1,4 @@
+import '../../official_tours/widgets/catalogue_notice.dart';
 import '../../../core/holiday.dart';
 import '../../official_tours/viewmodels/tour_package_providers.dart';
 import '../../official_tours/widgets/tour_package_card.dart';
@@ -26,6 +27,7 @@ class FavouritesScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        bottomNavigationBar: const CatalogueNotice(),
         appBar: AppBar(
           title: const Text('Saved'),
           bottom: const TabBar(

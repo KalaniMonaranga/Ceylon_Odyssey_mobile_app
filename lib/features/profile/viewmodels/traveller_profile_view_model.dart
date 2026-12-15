@@ -1,10 +1,14 @@
+import '../../authentication/viewmodels/auth_providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/traveller_profile_repository.dart';
 import '../models/traveller_profile.dart';
 
 final travellerProfileRepositoryProvider = Provider<TravellerProfileRepository>(
-  (ref) => SharedPreferencesTravellerProfileRepository(),
+  (ref) => SharedPreferencesTravellerProfileRepository(
+    ownerUid: ref.watch(authSessionProvider).asData?.value?.uid,
+  ),
 );
 
 final travellerProfileViewModelProvider =

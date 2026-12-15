@@ -1,1 +1,40 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"ceylon-odyssey-mobile-app","appId":"1:327127134711:android:dafe844c5e03b6a241fef2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"ceylon-odyssey-mobile-app","configurations":{"android":"1:327127134711:android:dafe844c5e03b6a241fef2"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "ceylon-odyssey-mobile-app",
+          "appId": "1:327127134711:android:dafe844c5e03b6a241fef2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "ceylon-odyssey-mobile-app",
+          "configurations": {
+            "android": "1:327127134711:android:dafe844c5e03b6a241fef2"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8181
+    },
+    "ui": {
+      "enabled": false
+    },
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
+    "singleProjectMode": false
+  }
+}

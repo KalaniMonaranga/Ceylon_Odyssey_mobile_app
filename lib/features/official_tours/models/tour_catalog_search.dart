@@ -11,7 +11,7 @@ bool tourMatchesSearch(
   final searchableText = <String>[
     package.title,
     package.summary,
-    package.description,
+    package.overview,
     ...package.destinationIds.expand(
       (id) => [id, if (destinationNames[id] != null) destinationNames[id]!],
     ),

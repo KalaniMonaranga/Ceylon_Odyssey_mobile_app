@@ -19,13 +19,10 @@ class TourPackageArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final preferred = switch (package.id) {
-      'demo-grand-sri-lanka-discovery' => 'galle',
-      'demo-tropical-beaches-sri-lanka' => 'mirissa',
-      'demo-hill-country-escape' => 'ella',
-      'demo-complete-sri-lanka-experience' => 'kandy',
-      _ => null,
-    };
+    final preferred = destinations.destinations
+        .where((d) => d.imageAsset == package.coverImageReference)
+        .firstOrNull
+        ?.id;
     final destination = [
       if (package.destinationIds.contains(preferred)) preferred!,
       ...package.destinationIds,

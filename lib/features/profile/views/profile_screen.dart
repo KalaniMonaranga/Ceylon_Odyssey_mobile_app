@@ -25,6 +25,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final session = ref.watch(authSessionProvider);
     final profileState = ref.watch(travellerProfileViewModelProvider);
     final profile = profileState.asData?.value;
 
@@ -40,7 +41,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 20),
           const _AccountCard(),
           const SizedBox(height: 20),
-          if (profileState.isLoading)
+          if (session.hasError)
+            const Text(
+              "Account unavailable. Reopen your profile after signing in.",
+            )
+          else if (session.isLoading || profileState.isLoading)
             const SizedBox(
               height: 200,
               child: AppLoadingState(message: 'Loading your local profile...'),
@@ -70,6 +75,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _editing ||
               !profile.hasValidRequiredFields)
             _TravellerProfileForm(
+              key: ValueKey(session.asData?.value?.uid),
               initialProfile: profile,
               onCancel: profile == null || !profile.hasValidRequiredFields
                   ? null
@@ -588,6 +594,7 @@ class _ProfileInfoRow extends StatelessWidget {
 
 class _TravellerProfileForm extends StatefulWidget {
   const _TravellerProfileForm({
+    super.key,
     required this.onSave,
     this.initialProfile,
     this.onCancel,

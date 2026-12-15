@@ -41,16 +41,20 @@ class SharedPreferencesTravellerProfileStore implements TravellerProfileStore {
 
 class SharedPreferencesTravellerProfileRepository
     implements TravellerProfileRepository {
-  SharedPreferencesTravellerProfileRepository({TravellerProfileStore? store})
-    : _store = store ?? SharedPreferencesTravellerProfileStore();
+  SharedPreferencesTravellerProfileRepository({
+    TravellerProfileStore? store,
+    this.ownerUid,
+  }) : _store = store ?? SharedPreferencesTravellerProfileStore();
 
   final TravellerProfileStore _store;
+  final String? ownerUid;
+  String get _storageKey => ownerUid == null
+      ? SharedPreferencesTravellerProfileStore.storageKey
+      : '${SharedPreferencesTravellerProfileStore.storageKey}:${ownerUid!}';
 
   @override
   Future<TravellerProfile?> loadProfile() async {
-    final json = await _store.read(
-      SharedPreferencesTravellerProfileStore.storageKey,
-    );
+    final json = await _store.read(_storageKey);
     if (json == null || json.isEmpty) return null;
     final decoded = jsonDecode(json);
     if (decoded is! Map<String, dynamic>) {
@@ -60,12 +64,9 @@ class SharedPreferencesTravellerProfileRepository
   }
 
   @override
-  Future<void> saveProfile(TravellerProfile profile) => _store.write(
-    SharedPreferencesTravellerProfileStore.storageKey,
-    jsonEncode(profile.toJson()),
-  );
+  Future<void> saveProfile(TravellerProfile profile) =>
+      _store.write(_storageKey, jsonEncode(profile.toJson()));
 
   @override
-  Future<void> clearProfile() =>
-      _store.remove(SharedPreferencesTravellerProfileStore.storageKey);
+  Future<void> clearProfile() => _store.remove(_storageKey);
 }

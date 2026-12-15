@@ -21,6 +21,10 @@ class TourPackage {
     required this.status,
     required this.createdAt,
     required this.updatedAt,
+    this.coverImageReference,
+    this.transportation = '',
+    this.inclusions = '',
+    this.exclusions = '',
     this.summary = '',
     this.description = '',
     this.pricing,
@@ -35,6 +39,18 @@ class TourPackage {
 
   final String id;
   final String title;
+  final String? coverImageReference;
+  final String transportation;
+  final String inclusions;
+  final String exclusions;
+
+  String get overview => [
+    description,
+    if (transportation.isNotEmpty && !inclusions.contains(transportation))
+      'Transport · $transportation',
+    if (inclusions.isNotEmpty) 'Included · $inclusions',
+    if (exclusions.isNotEmpty) 'Excluded · $exclusions',
+  ].where((part) => part.isNotEmpty).join('\n\n');
   final String summary;
   final String description;
 
@@ -155,6 +171,10 @@ class TourPackage {
     'schemaVersion': 2,
     'id': id,
     'title': title,
+    if (coverImageReference != null) 'coverImageReference': coverImageReference,
+    if (transportation.isNotEmpty) 'transportation': transportation,
+    if (inclusions.isNotEmpty) 'inclusions': inclusions,
+    if (exclusions.isNotEmpty) 'exclusions': exclusions,
     'summary': summary,
     'description': description,
     'days': days.map((day) => day.toJson()).toList(),
@@ -195,6 +215,10 @@ class TourPackage {
     final package = TourPackage(
       id: requiredTourString(json, 'id'),
       title: requiredTourString(json, 'title'),
+      coverImageReference: nullableTourString(json, 'coverImageReference'),
+      transportation: optionalTourString(json, 'transportation'),
+      inclusions: optionalTourString(json, 'inclusions'),
+      exclusions: optionalTourString(json, 'exclusions'),
       summary: optionalTourString(json, 'summary'),
       description: optionalTourString(json, 'description'),
       days: rawDays
