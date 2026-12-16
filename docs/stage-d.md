@@ -2,6 +2,14 @@
 
 The production target is `ceylon-odyssey-mobile-app`, database `(default)`. Firebase Core and Auth keep their existing Android client configuration. The emulator review build uses a separate named Firebase app for both the catalogue and Authentication. Ordinary builds use the existing default Firebase app for both.
 
+### Stage D.2 production verification · 16 December 2026
+
+After the reviewed rules deployment and import, a read-only production query for published, active packages returned seven documents with 71 itinerary days. Each package's day count matched its duration. Earlier empty-database observations predate the import.
+
+At commit `58ba3a6`, running `flutter run -d emulator-5554` without an emulator define showed tours on Home and Tours with no offline notice. “Illustrative demo only” describes the published content. “Offline preview” identifies bundled data and can appear when the Firebase emulator build cannot reach its local services.
+
+All 29 tests passed across `firestore_catalogue_test.dart`, `tour_catalog_widget_test.dart` and `tour_package_repository_test.dart`, including offline fallback and server recovery.
+
 ## Data contracts
 
 | Path | Fields and policy |
