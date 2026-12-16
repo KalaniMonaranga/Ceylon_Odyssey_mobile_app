@@ -13,14 +13,22 @@ class CatalogueNotice extends ConsumerWidget {
     if (state == null) {
       return const SizedBox.shrink();
     }
-    final message = switch (state.origin) {
-      CatalogueOrigin.bundled => 'Offline preview · Local demo tours only',
-      CatalogueOrigin.cache =>
-        'Offline cache · Prices and availability unconfirmed',
-      CatalogueOrigin.offlineEmpty =>
-        'Offline · No cached tours on this device',
-      CatalogueOrigin.server => '',
-    };
+    final message = state.syncPending
+        ? switch (state.origin) {
+            CatalogueOrigin.cache =>
+              'Cannot sync tours · Viewing saved tour data',
+            CatalogueOrigin.bundled =>
+              'Cannot sync tours · Local demo tours only',
+            _ => 'Cannot sync tours · Retrying connection',
+          }
+        : switch (state.origin) {
+            CatalogueOrigin.bundled =>
+              'Offline preview · Local demo tours only',
+            CatalogueOrigin.cache => 'Offline mode · Viewing saved tour data',
+            CatalogueOrigin.offlineEmpty =>
+              'Offline · No cached tours on this device',
+            CatalogueOrigin.server => '',
+          };
     if (message.isEmpty && state.invalid == 0) {
       return const SizedBox.shrink();
     }

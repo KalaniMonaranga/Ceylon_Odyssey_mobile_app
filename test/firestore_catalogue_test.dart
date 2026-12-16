@@ -33,15 +33,15 @@ void main() {
   final data = TourDocument.encode(tour);
   late StreamController<TourRows> events;
   late FirestoreTourRepository repository;
-  late bool synced;
+  late bool serverEmpty;
   setUp(() {
-    synced = false;
+    serverEmpty = false;
     events = StreamController<TourRows>();
     repository = FirestoreTourRepository(
       () => events.stream,
-      () async => synced,
-      () async {
-        synced = true;
+      () async => serverEmpty,
+      (empty) async {
+        serverEmpty = empty;
       },
       grace: Duration.zero,
     );
@@ -87,7 +87,7 @@ void main() {
       await iterator.moveNext();
       expect(iterator.current.items, isEmpty);
       expect(iterator.current.origin, CatalogueOrigin.server);
-      expect(synced, isTrue);
+      expect(serverEmpty, isTrue);
       events.add((cached: true, documents: {}));
       await iterator.moveNext();
       expect(iterator.current.origin, CatalogueOrigin.offlineEmpty);
@@ -96,9 +96,9 @@ void main() {
     },
   );
   test(
-    'previous sync with no cached documents never falls back to demos',
+    'previous confirmed empty catalogue never falls back to demos',
     () async {
-      synced = true;
+      serverEmpty = true;
       events.add((cached: true, documents: {}));
       expect(await repository.listPublishedPackages(), isEmpty);
     },
@@ -141,20 +141,27 @@ void main() {
       expect(TourDocument.decode(item.id, raw).toJson(), item.toJson());
     }
   });
-  test(
-    'network exceptions surface without silently offering demo records',
-    () async {
-      events.addError(
-        FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
-      );
-      await expectLater(
-        repository.listPublishedPackages(),
-        throwsA(
-          isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable'),
-        ),
-      );
-    },
-  );
+  test('validated internet with unavailable Firestore warns until server sync', () async {
+    final repo = FirestoreTourRepository(
+      () => events.stream, () async => false, (_) async {},
+      grace: Duration.zero, networkValidated: () async => true,
+    );
+    final iterator = StreamIterator(repo.watchCatalogue());
+    events.addError(FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+    await iterator.moveNext();
+    expect(iterator.current.origin, CatalogueOrigin.bundled);
+    expect(iterator.current.syncPending, isTrue);
+    events.add((cached: false, documents: {tour.id: data}));
+    await iterator.moveNext();
+    expect(iterator.current.origin, CatalogueOrigin.server);
+    expect(iterator.current.syncPending, isFalse);
+    await iterator.cancel();
+  });
+  test('initial cached rows do not flash a warning before server sync', () async {
+    events.add((cached: true, documents: {tour.id: data}));
+    events.add((cached: false, documents: {tour.id: data}));
+    expect((await repository.watchCatalogue().first).origin, CatalogueOrigin.server);
+  });
   test('permission errors cancel pending demo fallback', () async {
     events.add((cached: true, documents: {}));
     events.addError(

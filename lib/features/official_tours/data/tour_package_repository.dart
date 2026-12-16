@@ -64,10 +64,12 @@ class Catalogue {
     this.items, {
     this.origin = CatalogueOrigin.server,
     this.invalid = 0,
+    this.syncPending = false,
   });
   final List<TourPackage> items;
   final CatalogueOrigin origin;
   final int invalid;
+  final bool syncPending;
 }
 
 abstract interface class LiveTourRepository implements TourPackageRepository {

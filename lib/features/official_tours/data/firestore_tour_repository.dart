@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tour_filters.dart';
@@ -47,18 +48,31 @@ class TourDocument {
 class FirestoreTourRepository implements LiveTourRepository {
   FirestoreTourRepository(
     this.source,
-    this.hasSynced,
-    this.recordSync, {
+    this.wasEmpty,
+    this.recordEmpty, {
+    this.networkValidated,
     this.grace = const Duration(seconds: 3),
   });
   final Stream<TourRows> Function() source;
-  final Future<bool> Function() hasSynced;
-  final Future<void> Function() recordSync;
+  final Future<bool> Function() wasEmpty;
+  final Future<void> Function(bool) recordEmpty;
   final Duration grace;
+  final Future<bool?> Function()? networkValidated;
+
+  static Future<bool?> _validated() async {
+    try {
+      return await const MethodChannel('odyssey/network')
+          .invokeMethod<bool>('validated');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   factory FirestoreTourRepository.forDatabase(FirebaseFirestore db) {
     final key =
-        'tourSync.v2.${db.app.name}.${db.app.options.projectId}.${db.databaseId}';
+        'tourEmpty.v1.${db.app.name}.${db.app.options.projectId}.${db.databaseId}';
     return FirestoreTourRepository(
       () => db
           .collection('tourPackages')
@@ -72,51 +86,79 @@ class FirestoreTourRepository implements LiveTourRepository {
             ),
           ),
       () async => (await SharedPreferences.getInstance()).getBool(key) ?? false,
-      () async {
-        if (!await (await SharedPreferences.getInstance()).setBool(key, true)) {
+      (empty) async {
+        if (!await (await SharedPreferences.getInstance()).setBool(
+          key,
+          empty,
+        )) {
           throw StateError('Unable to persist catalogue state');
         }
       },
+      networkValidated: _validated,
     );
   }
 
   // Firestore sends an empty local snapshot before the first server result.
-  // Only offer bundled examples after a grace period on a never-synced device.
   @override
   Stream<Catalogue> watchCatalogue() async* {
-    var synced = await hasSynced();
+    var serverEmpty = await wasEmpty();
     final controller = StreamController<Catalogue>();
     Timer? fallback;
+    Timer? retry;
     StreamSubscription<TourRows>? subscription;
+    Catalogue? last;
+    bool stopped = false;
+    int revision = 0;
     void clearTimer() {
+      revision++;
       fallback?.cancel();
       fallback = null;
     }
 
-    controller.onListen = () {
+    void showFallback(Catalogue? cached) {
+      clearTimer();
+      final current = revision;
+      bool? previous;
+      Future<void> check() async {
+        final pending = networkValidated == null
+            ? false
+            : await networkValidated!() != false;
+        if (stopped || revision != current) return;
+        if (previous != pending) {
+          previous = pending;
+          controller.add(
+            Catalogue(
+              cached?.items ??
+                  (serverEmpty ? const [] : IllustrativeTourFixtures.packages),
+              origin: cached != null
+                  ? CatalogueOrigin.cache
+                  : serverEmpty
+                  ? CatalogueOrigin.offlineEmpty
+                  : CatalogueOrigin.bundled,
+              invalid: cached?.invalid ?? 0,
+              syncPending: pending,
+            ),
+          );
+        }
+        if (networkValidated != null) {
+          fallback = Timer(const Duration(seconds: 5), check);
+        }
+      }
+
+      fallback = Timer(grace, check);
+    }
+
+    void listen() {
+      var reconnect = false;
       subscription = source().listen(
         (rows) {
-          if (rows.cached && rows.documents.isEmpty) {
-            fallback ??= Timer(grace, () {
-              controller.add(
-                synced
-                    ? const Catalogue([], origin: CatalogueOrigin.offlineEmpty)
-                    : Catalogue(
-                        IllustrativeTourFixtures.packages,
-                        origin: CatalogueOrigin.bundled,
-                      ),
-              );
-            });
-            return;
-          }
+          reconnect = false;
           clearTimer();
-          if (!rows.cached && !synced) {
-            synced = true;
+          if (!rows.cached && serverEmpty != rows.documents.isEmpty) {
+            serverEmpty = rows.documents.isEmpty;
             unawaited(
-              recordSync().catchError((Object e) {
-                if (!controller.isClosed) {
-                  controller.addError(e);
-                }
+              recordEmpty(serverEmpty).catchError((Object e) {
+                if (!stopped) controller.addError(e);
               }),
             );
           }
@@ -144,27 +186,41 @@ class FirestoreTourRepository implements LiveTourRepository {
             final byOrder = order(a).compareTo(order(b));
             return byOrder == 0 ? a.id.compareTo(b.id) : byOrder;
           });
-          controller.add(
-            Catalogue(
-              List.unmodifiable(valid),
-              origin: rows.cached
-                  ? CatalogueOrigin.cache
-                  : CatalogueOrigin.server,
-              invalid: invalid,
-            ),
-          );
+          last = rows.documents.isEmpty
+              ? null
+              : Catalogue(List.unmodifiable(valid), invalid: invalid);
+          if (rows.cached) {
+            showFallback(last);
+          } else {
+            controller.add(last ?? const Catalogue([]));
+          }
         },
         onError: (Object error, StackTrace trace) {
           clearTimer();
-          controller.addError(error, trace);
+          reconnect =
+              error is FirebaseException &&
+              const {'unavailable', 'deadline-exceeded'}.contains(error.code);
+          if (reconnect) {
+            showFallback(last);
+          } else {
+            controller.addError(error, trace);
+          }
         },
         onDone: () {
-          clearTimer();
-          controller.close();
+          if (reconnect) {
+            retry = Timer(const Duration(seconds: 6), listen);
+          } else {
+            clearTimer();
+            controller.close();
+          }
         },
       );
-    };
+    }
+
+    controller.onListen = listen;
     controller.onCancel = () async {
+      stopped = true;
+      retry?.cancel();
       clearTimer();
       await subscription?.cancel();
     };
