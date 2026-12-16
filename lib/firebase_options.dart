@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -58,5 +55,15 @@ class DefaultFirebaseOptions {
     messagingSenderId: '327127134711',
     projectId: 'ceylon-odyssey-mobile-app',
     storageBucket: 'ceylon-odyssey-mobile-app.firebasestorage.app',
+  );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyAI6-BDC9Fh3cPLdl44wAHOQ3cwyZLenEI',
+    appId: '1:327127134711:web:18dc6a581d21cdfa41fef2',
+    authDomain: 'ceylon-odyssey-mobile-app.firebaseapp.com',
+    messagingSenderId: '327127134711',
+    projectId: 'ceylon-odyssey-mobile-app',
+    storageBucket: 'ceylon-odyssey-mobile-app.firebasestorage.app',
+    measurementId: 'G-S02F95RD6G',
   );
 }

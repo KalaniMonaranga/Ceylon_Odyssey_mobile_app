@@ -6,7 +6,8 @@ import '../models/auth_account.dart';
 import '../viewmodels/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.resume});
+  final String? resume;
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
@@ -70,7 +71,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => context.push('/forgot-password'),
+                onPressed: () => context.push(
+                  '/forgot-password',
+                  extra: widget.resume == null
+                      ? null
+                      : Uri.parse(widget.resume!),
+                ),
                 child: const Text('Forgot password?'),
               ),
             ),
@@ -86,7 +92,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: const Text('Continue as guest'),
             ),
             TextButton(
-              onPressed: () => context.push('/register'),
+              onPressed: () => context.push(
+                '/register',
+                extra: widget.resume == null ? null : Uri.parse(widget.resume!),
+              ),
               child: const Text('Create account'),
             ),
           ],
@@ -102,7 +111,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       (repo) => repo.signIn(email: _email.text, password: _password.text),
     );
     if (account != null && mounted) {
-      context.go(account.emailVerified ? '/' : '/verify-email');
+      context.go(
+        account.emailVerified ? (widget.resume ?? '/') : '/verify-email',
+        extra: widget.resume == null ? null : Uri.parse(widget.resume!),
+      );
     }
   }
 
@@ -113,7 +125,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 class RegistrationScreen extends ConsumerStatefulWidget {
-  const RegistrationScreen({super.key});
+  const RegistrationScreen({super.key, this.resume});
+  final String? resume;
   @override
   ConsumerState<RegistrationScreen> createState() => _RegistrationScreenState();
 }
@@ -201,7 +214,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   : const Text('Register'),
             ),
             TextButton(
-              onPressed: () => context.push('/login'),
+              onPressed: () => context.push(
+                '/login',
+                extra: widget.resume == null ? null : Uri.parse(widget.resume!),
+              ),
               child: const Text('Already have an account? Login'),
             ),
             TextButton(
@@ -231,7 +247,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           ? 'Your account was created. Check your inbox to verify your email.'
           : 'Your account was created, but the verification email could not be sent. You can resend it from this screen.';
       ref.read(authViewModelProvider.notifier).showMessage(message);
-      context.go('/verify-email');
+      context.go(
+        '/verify-email',
+        extra: widget.resume == null ? null : Uri.parse(widget.resume!),
+      );
     }
   }
 
@@ -242,7 +261,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 }
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.resume});
+  final String? resume;
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
       _ForgotPasswordScreenState();
@@ -286,7 +306,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   : const Text('Send reset instructions'),
             ),
             TextButton(
-              onPressed: () => context.go('/login'),
+              onPressed: () => context.go(
+                '/login',
+                extra: widget.resume == null ? null : Uri.parse(widget.resume!),
+              ),
               child: const Text('Back to login'),
             ),
           ],
@@ -306,7 +329,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 }
 
 class VerifyEmailScreen extends ConsumerWidget {
-  const VerifyEmailScreen({super.key});
+  const VerifyEmailScreen({super.key, this.resume});
+  final String? resume;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authSessionProvider);
@@ -366,7 +390,7 @@ class VerifyEmailScreen extends ConsumerWidget {
       final refreshedAccount = await ref.read(authSessionProvider.future);
       if (!context.mounted) return;
       if (refreshedAccount?.emailVerified == true) {
-        context.go('/');
+        context.go(resume ?? '/');
       } else {
         ref
             .read(authViewModelProvider.notifier)

@@ -78,8 +78,111 @@ service cloud.firestore {
     match /companySettings/private {
       allow get: if admin();
     }
-    match /tourApplications/{id} { allow read, write: if false; }
-    match /customTourRequests/{id} { allow read, write: if false; }
+    // Enquiries contain private contact data. Only status and updatedAt may change.
+    function text(value, limit) {
+      return value is string && value.size() <= limit;
+    }
+    function filled(value, limit) {
+      return text(value, limit) && value.matches('.*\\S.*');
+    }
+    function amount(value, limit) {
+      return value is int && value > 0 && value <= limit;
+    }
+    function rate(code) {
+      return {'USD':100,'LKR':30000,'EUR':92,'GBP':78,'AUD':152,
+        'CAD':137,'INR':8400,'SGD':135,'AED':367,'CHF':89}.get(code, 0);
+    }
+    function contact(c) {
+      return c is map && c.keys().hasOnly(['fullName','email','countryOfResidence','phone','callingCode']) &&
+        filled(c.fullName,120) && c.fullName.matches('.*\\S.*\\S.*') &&
+        filled(c.countryOfResidence,120) && text(c.email,254) &&
+        c.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$') &&
+        c.callingCode is string && c.callingCode.matches('^[+][1-9][0-9]{0,2}$') &&
+        c.phone is string && c.phone.matches('^[+][1-9][0-9]{6,14}$') &&
+        c.phone[0:c.callingCode.size()] == c.callingCode;
+    }
+    function futureDay(day) {
+      return day is timestamp && day == day.date() && day > request.time &&
+        day < request.time + duration.value(4020,'d');
+    }
+    function travel(d, flexible) {
+      let a = d.arrivalDate;
+      let b = d.departureDate;
+      return amount(d.durationDays,366) &&
+        ((flexible && a == null) || futureDay(a)) &&
+        ((flexible && b == null) || futureDay(b)) &&
+        (a == null || b == null || (b >= a && b < a + duration.value(366,'d') &&
+          (flexible || b == a + duration.value(d.durationDays - 1,'d'))));
+    }
+    function submission(d, id, extra) {
+      return owner(d.ownerUid) && id.matches('^[A-Za-z0-9]{20}$') && d.id == id &&
+        d.keys().hasOnly(['id','ownerUid','contact','arrivalDate','departureDate',
+          'durationDays','adults','children','specialRequirements','status','createdAt',
+          'updatedAt','schemaVersion'].concat(extra)) &&
+        d.schemaVersion is int && d.schemaVersion == 1 && d.status == 'submitted' &&
+        d.createdAt == request.time && d.updatedAt == request.time &&
+        amount(d.adults,20) && d.children is int && d.children >= 0 && d.children <= 20 &&
+        text(d.specialRequirements,2000) && contact(d.contact);
+    }
+    function estimate(s, price, d) {
+      let unit = price.samplePricePerTravellerCents;
+      let total = unit * (d.adults + d.children);
+      return s is map && s.keys().hasOnly(['usdUnitCents','provenance','currency','rateSource',
+          'rateScaled','scale','rounding','unitMinor','totalUsdCents','totalMinor']) &&
+        price.currencyCode == 'USD' && amount(s.usdUnitCents,100000000) && s.usdUnitCents == unit &&
+        s.provenance in ['illustrativeSample','companyApproved'] && s.provenance == price.provenance &&
+        s.currency == d.displayCurrency && s.rateSource == 'demo-v1' &&
+        s.rateScaled is int && s.rateScaled == rate(s.currency) &&
+        s.scale is int && s.scale == 100 && s.rounding == 'halfUp' &&
+        s.totalUsdCents is int && s.totalUsdCents == total &&
+        s.unitMinor is int && s.unitMinor == int((unit*s.rateScaled+50) / 100) &&
+        s.totalMinor is int && s.totalMinor == int((total*s.rateScaled+50) / 100);
+    }
+    function publishedSnapshot(d) {
+      let p = get(/databases/$(database)/documents/tourPackages/$(d.packageId)).data;
+      let price = p.get('pricing',null);
+      return p.status == 'published' && p.archiveStatus == 'active' &&
+        d.packageTitle == p.title && d.packageVersion == p.version && d.durationDays == p.durationDays &&
+        ((price == null && d.pricingSnapshot == null) ||
+         (price != null && estimate(d.pricingSnapshot,price,d)));
+    }
+    function application(d,id) {
+      return submission(d,id,['packageId','packageVersion','packageTitle','displayCurrency','pricingSnapshot']) &&
+        travel(d,false) && d.packageId is string && d.packageId.matches('^[A-Za-z0-9_-]{1,128}$') &&
+        amount(d.packageVersion,2147483647) && filled(d.packageTitle,200) &&
+        d.displayCurrency is string && rate(d.displayCurrency) > 0 && publishedSnapshot(d);
+    }
+    function custom(d,id) {
+      return submission(d,id,['flexibleDates','destinations','interests','activities','accommodationPreference',
+          'transportationPreference','budgetMinor','budgetCurrency']) &&
+        d.flexibleDates is bool && travel(d,d.flexibleDates) &&
+        text(d.destinations,1000) && text(d.interests,1000) && text(d.activities,1000) &&
+        text(d.accommodationPreference,1000) && text(d.transportationPreference,1000) &&
+        ((d.budgetMinor == null && d.budgetCurrency == null) ||
+         (amount(d.budgetMinor,1000000000000) && d.budgetCurrency is string && rate(d.budgetCurrency)>0));
+    }
+    function transition(d) {
+      let old = resource.data;
+      return d.diff(old).affectedKeys().hasOnly(['status','updatedAt']) &&
+        d.updatedAt == request.time &&
+        ((owner(old.ownerUid) && old.status in ['submitted','underReview'] && d.status == 'withdrawn') ||
+         (admin() && !owner(old.ownerUid) &&
+          ((old.status == 'submitted' && d.status == 'underReview') ||
+           (old.status == 'underReview' && d.status in ['approved','rejected']))));
+    }
+    match /{kind}/{id} {
+      function enquiry() {
+        return kind in ['tourApplications','customTourRequests'] && request.auth != null &&
+          request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+      // Transactions may probe a fresh random ID. No existing record bypasses ownership.
+      allow get: if enquiry() &&
+        ((resource == null && id.matches('^[A-Za-z0-9]{20}$')) || admin() || owner(resource.data.ownerUid));
+      allow list: if enquiry() && (admin() || owner(resource.data.ownerUid));
+      allow create: if enquiry() && ((kind == 'tourApplications' && application(request.resource.data,id)) ||
+        (kind == 'customTourRequests' && custom(request.resource.data,id)));
+      allow update: if enquiry() && transition(request.resource.data);
+    }
     match /{path=**} { allow read, write: if false; }
   }
 }

@@ -81,28 +81,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tailor-made holidays'));
     await tester.pumpAndSettle();
-    expect(find.text('Tailor-made holiday enquiry'), findsOneWidget);
-    await tester.ensureVisible(find.text('Create enquiry draft'));
-    await tester.tap(find.text('Create enquiry draft'));
-    await tester.pumpAndSettle();
+    expect(find.text('Tailor-made holiday'), findsOneWidget);
     expect(
-      find.text('Add a destination or an interest to create a useful draft.'),
+      find.textContaining('Sign in to save a private draft'),
       findsOneWidget,
     );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'Culture and wildlife',
-    );
-    await tester.ensureVisible(find.text('Create enquiry draft'));
-    await tester.tap(find.text('Create enquiry draft'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your enquiry draft'), findsOneWidget);
-    expect(find.textContaining('nothing has been sent'), findsOneWidget);
-    await tester.ensureVisible(find.text('Copy draft'));
-    await tester.tap(find.text('Copy draft'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Draft copied. It has not been sent.'), findsOneWidget);
-    expect(clipboardText, contains('Culture and wildlife'));
+    expect(find.text('Sign in'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

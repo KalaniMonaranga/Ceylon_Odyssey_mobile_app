@@ -619,6 +619,20 @@ void mainModelTests() {
       ),
       throwsA(isA<TourValidationException>()),
     );
+    expect(
+      estimateTourTotalCents(
+        pricePerTravellerCents: 9007199254740991,
+        travellerCount: 1,
+      ),
+      9007199254740991,
+    );
+    expect(
+      () => estimateTourTotalCents(
+        pricePerTravellerCents: 9007199254740991,
+        travellerCount: 2,
+      ),
+      throwsA(isA<TourValidationException>()),
+    );
   });
 
   test('preferred date calculations respect duration and validate dates', () {

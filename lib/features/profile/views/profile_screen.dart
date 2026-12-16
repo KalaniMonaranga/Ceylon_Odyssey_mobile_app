@@ -40,6 +40,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const _ThemePreferenceCard(),
           const SizedBox(height: 20),
           const _AccountCard(),
+          if (session.asData?.value case final account?) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: const Text('My enquiries'),
+                    subtitle: const Text(
+                      'View tour applications and tailor-made requests',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/profile/applications'),
+                  ),
+                  if (account.canAccessAdmin)
+                    ListTile(
+                      leading: const Icon(Icons.admin_panel_settings_outlined),
+                      title: const Text('Administration'),
+                      subtitle: const Text('Manage packages and enquiries'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/admin'),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           if (session.hasError)
             const Text(

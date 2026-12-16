@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../admin/views/admin_dashboard_screen.dart';
 import '../viewmodels/auth_providers.dart';
 
 class AdminRouteGate extends ConsumerWidget {
-  const AdminRouteGate({super.key});
+  const AdminRouteGate({super.key, this.child});
+
+  final Widget? child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,17 +37,6 @@ class AdminRouteGate extends ConsumerWidget {
         ),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Administration')),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Administration tools will be available in a later stage.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    );
+    return child ?? const AdminDashboardScreen();
   }
 }

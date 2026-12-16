@@ -295,28 +295,21 @@ class _TourPlanningCardState extends ConsumerState<_TourPlanningCard> {
             ),
             FilledButton.icon(
               icon: const Icon(Icons.edit_note),
-              label: const Text('Apply for tour · Draft'),
+              label: const Text('Apply for this tour'),
               onPressed: () {
-                if (!isValidPreferredStartDate(_preferredStartDate)) {
-                  _selectPreferredDate();
-                  return;
-                }
-                final code = ref.read(currencyProvider).value ?? 'USD';
-                showDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Local application draft'),
-                    content: SelectableText(
-                      '${widget.package.title}\n${MaterialLocalizations.of(context).formatFullDate(_preferredStartDate!)} – ${MaterialLocalizations.of(context).formatFullDate(endDate!)}\n$_travellerCount travellers · ${totalCents == null ? "Price on request" : money(totalCents, code)}\n\nEstimate only. Copy this draft before closing. Nothing has been submitted.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Close'),
-                      ),
-                    ],
-                  ),
+                final uri = Uri(
+                  path: '/tours/${widget.package.id}/apply',
+                  queryParameters: {
+                    'adults': '$_travellerCount',
+                    'currency': ref.read(currencyProvider).value ?? 'USD',
+                    if (_preferredStartDate != null)
+                      'arrival': _preferredStartDate!
+                          .toIso8601String()
+                          .split('T')
+                          .first,
+                  },
                 );
+                context.push(uri.toString());
               },
             ),
           ],

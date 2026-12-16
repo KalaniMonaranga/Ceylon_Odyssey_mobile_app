@@ -12,8 +12,10 @@ int estimateTourTotalCents({
   if (travellerCount < 1) {
     throw const TourValidationException('At least one traveller is required.');
   }
-  const maximumSupportedCents = 0x7fffffffffffffff;
-  if (pricePerTravellerCents > maximumSupportedCents ~/ travellerCount) {
+  const maximumSupportedCents = 9007199254740991;
+  if (pricePerTravellerCents > maximumSupportedCents ||
+      travellerCount > maximumSupportedCents ||
+      pricePerTravellerCents > maximumSupportedCents ~/ travellerCount) {
     throw const TourValidationException(
       'Estimated total exceeds the supported USD amount.',
     );

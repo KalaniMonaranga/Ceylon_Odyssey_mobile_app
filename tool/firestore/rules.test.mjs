@@ -4,7 +4,9 @@ import {fileURLToPath} from 'node:url';
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeTestEnvironment,assertSucceeds as ok,assertFails as denied} from '@firebase/rules-unit-testing';
-import {doc,collection,query,where,getDoc,getDocs,setDoc,updateDoc,deleteDoc,serverTimestamp,Timestamp,setLogLevel} from 'firebase/firestore';
+import {createServer} from 'node:net';
+import {initializeApp,deleteApp} from 'firebase/app';
+import {runTransaction,connectFirestoreEmulator,getFirestore,getDocFromServer,doc,collection,query,where,getDoc,getDocs,setDoc,updateDoc,deleteDoc,serverTimestamp,Timestamp,setLogLevel} from 'firebase/firestore';
 
 let env,guest,alice,bob,admin,unverified,invalid;
 const tour=(id,status='published',archiveStatus='active')=>({
@@ -105,7 +107,7 @@ test('company settings reject unverified edits and private writes',async()=>{
 });
 
 test('locked paths reject list, update and delete even on existing documents',async()=>{
-  for(const path of ['tourApplications','customTourRequests','other',
+  for(const path of ['other',
     'users/alice/roles','tourPackages/public/private','companySettings/public/nested']){
     await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path,'existing'),{uid:'alice'}));
     for(const db of [guest,alice,admin]){
@@ -163,8 +165,8 @@ test('public settings are separate from private settings',async()=>{
     await denied(getDocs(collection(db,'companySettings')));
   }
 });
-test('requests, applications and unknown paths stay closed',async()=>{
-  for(const db of [guest,alice,admin]){
+test('guests and customers cannot probe invalid ids or unknown paths',async()=>{
+  for(const db of [guest,alice]){
     for(const path of ['tourApplications/a','customTourRequests/a','unknown/a','users/alice/nested/a']){
       await denied(getDoc(doc(db,path)));
       await denied(setDoc(doc(db,path),{uid:'alice'}));
@@ -200,3 +202,126 @@ test('rollback rules deny guests, owners and verified admins',async()=>{
     }
   }finally{await rollback.cleanup();}
 });
+
+const day = offset => Timestamp.fromMillis((Math.floor(Date.now()/86400000)+offset)*86400000);
+const status = value => ({status:value,updatedAt:serverTimestamp()});
+function request(id,custom) {
+  return {
+    id,ownerUid:'alice',schemaVersion:1,createdAt:serverTimestamp(),...status('submitted'),
+    contact:{fullName:'Alice Test',email:'alice@example.com',countryOfResidence:'Canada',
+      phone:'+14165550100',callingCode:'+1'},
+    adults:2,children:1,arrivalDate:day(10),departureDate:day(10),durationDays:1,specialRequirements:'',
+    ...(custom ? {flexibleDates:false,destinations:'Kandy',interests:'Culture',activities:'',
+      accommodationPreference:'',transportationPreference:'',budgetMinor:null,budgetCurrency:null} :
+      {packageId:'priced',packageTitle:'Test',packageVersion:1,displayCurrency:'EUR',
+       pricingSnapshot:{usdUnitCents:1001,provenance:'illustrativeSample',currency:'EUR',rateSource:'demo-v1',
+         rateScaled:92,scale:100,rounding:'halfUp',unitMinor:921,totalUsdCents:3003,totalMinor:2763}})
+  };
+}
+
+test('publish isolated price fixture',async()=>{
+  await ok(setDoc(doc(admin,'tourPackages/priced'),{...tour('priced'),version:1,
+    pricing:{currencyCode:'USD',samplePricePerTravellerCents:1001,provenance:'illustrativeSample'}}));
+});
+
+for(const path of ['tourApplications','customTourRequests']){
+  const custom=path==='customTourRequests';
+  test(path+' private reads, immutable payload, owner withdrawal',async()=>{
+    const ref=doc(collection(alice,path));
+    const data=request(ref.id,custom);
+    const other=db=>doc(db,path,ref.id);
+    const anon=env.authenticatedContext('alice',{firebase:{sign_in_provider:'anonymous'}}).firestore();
+    await denied(setDoc(other(anon),data));
+    for(const db of [guest,bob]) await denied(setDoc(other(db),data));
+    await ok(setDoc(ref,data));
+    await ok(getDoc(ref));
+    await ok(getDoc(other(admin)));
+    await denied(getDoc(other(anon)));
+    await denied(getDocs(collection(alice,path)));
+    await ok(getDocs(query(collection(alice,path),where('ownerUid','==','alice'))));
+    for(const db of [guest,bob,invalid,unverified]){
+      await denied(getDoc(other(db)));
+      await denied(getDocs(query(collection(db,path),where('ownerUid','==','alice'))));
+      await denied(updateDoc(other(db),status('withdrawn')));
+      await denied(updateDoc(other(db),status('underReview')));
+    }
+    for(const change of [{ownerUid:'bob'},{admin:true},{createdAt:serverTimestamp()},
+      {adults:3},{pricingSnapshot:null},{contact:{...data.contact,role:'admin'}}]){
+      await denied(updateDoc(ref,{...status('withdrawn'),...change}));
+    }
+    for(const next of ['underReview','approved','rejected']) await denied(updateDoc(ref,status(next)));
+    await denied(setDoc(ref,data));
+    await denied(deleteDoc(ref));
+    await ok(updateDoc(ref,status('withdrawn')));
+    await denied(updateDoc(other(admin),status('underReview')));
+  });
+
+  test(path+' review lifecycle and self-review protection',async()=>{
+    for(const result of ['approved','rejected','withdrawn']){
+      const ref=doc(collection(alice,path));
+      await ok(setDoc(ref,request(ref.id,custom)));
+      const staff=doc(admin,path,ref.id);
+      await denied(updateDoc(staff,status('approved')));
+      await ok(updateDoc(staff,status('underReview')));
+      await denied(updateDoc(ref,status('approved')));
+      await ok(updateDoc(result==='withdrawn'?ref:staff,status(result)));
+      await denied(updateDoc(ref,status('withdrawn')));
+      await denied(updateDoc(staff,status('underReview')));
+    }
+    const own=doc(collection(admin,path));
+    await ok(setDoc(own,{...request(own.id,custom),ownerUid:'staff'}));
+    await denied(updateDoc(own,status('underReview')));
+  });
+
+  test(path+' rejects malformed records and fabricated prices',async()=>{
+    const ref=doc(collection(alice,path)), data=request(ref.id,custom);
+    const changes=[{ownerUid:'bob'},{admin:true},{status:'approved'},{schemaVersion:2},{id:'other'},
+      {createdAt:day(-1)},{updatedAt:day(-1)},{adults:0},{adults:1.2},{children:-1},{children:21},
+      {contact:{}},{contact:{...data.contact,callingCode:'+94'}},{contact:{...data.contact,admin:true}},
+      {contact:{...data.contact,email:'invalid'}},{specialRequirements:'a'.repeat(2001)},
+      {arrivalDate:day(-1)},{departureDate:day(9)},{arrivalDate:null},{durationDays:2}];
+    if(custom){
+      changes.push({budgetMinor:0,budgetCurrency:'USD'},{budgetMinor:1.5,budgetCurrency:'USD'},
+        {budgetMinor:20},{budgetCurrency:'USD'},{destinations:['x']},{activities:'z'.repeat(1001)});
+    }else{
+      changes.push({packageId:'hidden'},{packageTitle:'fake'},{packageVersion:2},{pricingSnapshot:null});
+      for(const bad of [{provenance:'companyApproved'},{totalMinor:0},{usdUnitCents:999},
+        {rateScaled:1},{rateSource:'live'},{quotation:true},{scale:100.1}]){
+        changes.push({pricingSnapshot:{...data.pricingSnapshot,...bad}});
+      }
+    }
+    for(const change of changes) await denied(setDoc(ref,{...data,...change}));
+    if(custom) await ok(setDoc(ref,{...data,flexibleDates:true,arrivalDate:null,departureDate:null,
+      budgetMinor:50000,budgetCurrency:'USD'}));
+  });
+
+  test(path+' offline transaction never queues, concurrent retries create once',async()=>{
+    const db=env.authenticatedContext('alice',{email:'alice@example.com'}).firestore();
+    const ref=doc(collection(db,path)), id=ref.id;
+    const submit=(client=db)=>runTransaction(client,async tx=>{
+      const ref=doc(client,path,id);
+      const existing=await tx.get(ref);
+      if(existing.exists()) return false;
+      tx.set(ref,request(ref.id,custom));
+      return true;
+    },{maxAttempts:1});
+    // disableNetwork alone does not block standalone transaction RPCs in Node.
+    // Drop the connection before any request can reach the demo emulator.
+    const drop=createServer(socket=>socket.destroy());
+    await new Promise(resolve=>drop.listen(0,'127.0.0.1',resolve));
+    const app=initializeApp({projectId:'demo-odyssey-rules'},'offline-'+path);
+    try {
+      const offline=getFirestore(app);
+      connectFirestoreEmulator(offline,'127.0.0.1',drop.address().port,{mockUserToken:{sub:'alice'}});
+      await assert.rejects(submit(offline),error=>['unavailable','cancelled'].includes(error.code));
+    } finally {
+      drop.close();
+      await deleteApp(app);
+    }
+    assert.equal((await getDocFromServer(ref)).exists(),false);
+    const attempts=await Promise.allSettled([submit(),submit()]);
+    assert.equal(attempts.filter(a=>a.value===true).length,1);
+    assert.equal(await submit(),false);
+    assert.equal((await getDocFromServer(ref)).data().status,'submitted');
+  });
+}

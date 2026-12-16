@@ -17,25 +17,57 @@ import '../../features/profile/views/profile_screen.dart';
 import '../../features/tailor_made_tours/views/tailor_made_request_screen.dart';
 import '../../shared/navigation/app_shell.dart';
 
+import '../../features/enquiries/views/tour_application_screen.dart';
+import '../../features/enquiries/views/my_enquiries_screen.dart';
+import '../../features/admin/views/admin_tour_editor_screen.dart';
+
+String? _resume(GoRouterState state) {
+  final uri = state.extra;
+  final validPath =
+      uri is Uri &&
+      (RegExp(r'^/tours/[A-Za-z0-9_-]+/apply$').hasMatch(uri.path) ||
+          uri.path == '/tailor-made-request' ||
+          uri.path == '/profile/applications');
+  return uri is Uri && !uri.hasScheme && !uri.hasAuthority && validPath
+      ? uri.toString()
+      : null;
+}
+
 final appRouter = GoRouter(
   initialLocation: '/',
   routes: [
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => LoginScreen(resume: _resume(state)),
+    ),
     GoRoute(
       path: '/register',
-      builder: (context, state) => const RegistrationScreen(),
+      builder: (context, state) => RegistrationScreen(resume: _resume(state)),
     ),
     GoRoute(
       path: '/forgot-password',
-      builder: (context, state) => const ForgotPasswordScreen(),
+      builder: (context, state) => ForgotPasswordScreen(resume: _resume(state)),
     ),
     GoRoute(
       path: '/verify-email',
-      builder: (context, state) => const VerifyEmailScreen(),
+      builder: (context, state) => VerifyEmailScreen(resume: _resume(state)),
     ),
     GoRoute(
       path: '/admin',
       builder: (context, state) => const AdminRouteGate(),
+    ),
+    GoRoute(
+      path: '/admin/packages/new',
+      builder: (context, state) =>
+          AdminRouteGate(child: const AdminTourEditorScreen()),
+    ),
+    GoRoute(
+      path: '/admin/packages/:packageId/edit',
+      builder: (context, state) => AdminRouteGate(
+        child: AdminTourEditorScreen(
+          packageId: state.pathParameters['packageId']!,
+        ),
+      ),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
@@ -83,6 +115,15 @@ final appRouter = GoRouter(
                   builder: (context, state) => TourPackageDetailsScreen(
                     packageId: state.pathParameters['packageId']!,
                   ),
+                  routes: [
+                    GoRoute(
+                      path: 'apply',
+                      builder: (context, state) => TourApplicationScreen(
+                        packageId: state.pathParameters['packageId']!,
+                        location: state.uri,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -139,6 +180,12 @@ final appRouter = GoRouter(
             GoRoute(
               path: '/profile',
               builder: (context, state) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'applications',
+                  builder: (context, state) => const MyEnquiriesScreen(),
+                ),
+              ],
             ),
           ],
         ),
